@@ -183,6 +183,9 @@ public class GameView extends JPanel implements PropertyChangeListener {
                 this.setComponentZOrder(chip, 0);
             }
         }
+        for (JLabel card : communityCardLabels) {
+            this.setComponentZOrder(card, 0);
+        }
 
         this.revalidate();
         this.repaint();

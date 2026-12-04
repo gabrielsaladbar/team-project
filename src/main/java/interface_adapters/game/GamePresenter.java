@@ -28,6 +28,7 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
     // How many of each of the four smaller chips to keep, so small bets can be made.
     private static final int[] SMALL_CHIP_COUNTS = {10, 5, 5, 4};
     private static final int BOT_TURN_DELAY_MS = 3000;
+    private static final int FOLDED_BOT_TURN_DELAY_MS = 500;
     private static final int BOT_ACTION_DISPLAY_MS = 600;
 
     private Timer botTurnTimer;
@@ -159,7 +160,9 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
             gameViewModel.beginDealing();
         }
 
-        schedulePlayback(botTurnDelayMs, () -> {
+        int thinkingDelay = before.getPlayerFolded().get(0)
+                ? Math.min(botTurnDelayMs, FOLDED_BOT_TURN_DELAY_MS) : botTurnDelayMs;
+        schedulePlayback(thinkingDelay, () -> {
             showTable(turn.getAfter());
             schedulePlayback(Math.min(BOT_ACTION_DISPLAY_MS, botTurnDelayMs),
                     () -> showNextBotTurn(turns, result, false));
