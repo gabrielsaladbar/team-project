@@ -38,6 +38,8 @@ public class GameViewModel {
     private int chipsHeld;
     private int num_players;
     private int dealer;
+    private int smallBlindSeat;
+    private int bigBlindSeat;
     public final Map<Integer, Integer> chips = new HashMap<>();
     private final List<Integer> chipValues = new ArrayList<>();
 
@@ -316,8 +318,18 @@ public class GameViewModel {
         return dealer;
     }
 
-    public void setDealer(int newDealer) {
-        dealer = newDealer;
+    public int getSmallBlindSeat() {
+        return smallBlindSeat;
+    }
+
+    public int getBigBlindSeat() {
+        return bigBlindSeat;
+    }
+
+    public void setBlindSeats(int dealerSeat, int smallBlindSeat, int bigBlindSeat) {
+        dealer = dealerSeat;
+        this.smallBlindSeat = smallBlindSeat;
+        this.bigBlindSeat = bigBlindSeat;
     }
 
     // --- Turn State ---

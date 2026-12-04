@@ -187,7 +187,14 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
             }
         }
 
-        gameViewModel.setDealer(seatOf(data, data.getDealerName()));
+        int dealerIndex = names.indexOf(data.getDealerName());
+        // The snapshot lists players still in the game in table order.
+        int smallBlindIndex = names.size() == 2 ? dealerIndex : (dealerIndex + 1) % names.size();
+        int bigBlindIndex = (smallBlindIndex + 1) % names.size();
+        gameViewModel.setBlindSeats(
+                seatOf(data, data.getDealerName()),
+                seatOf(data, names.get(smallBlindIndex)),
+                seatOf(data, names.get(bigBlindIndex)));
         int currentBets = data.getPlayerBets().stream().mapToInt(Integer::intValue).sum();
         gameViewModel.setPot(data.getPot() + currentBets);
         showHumanPlayer(data);

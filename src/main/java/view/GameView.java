@@ -11,7 +11,6 @@ import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -237,28 +236,21 @@ public class GameView extends JPanel implements PropertyChangeListener {
     }
 
     private void beginDealing() {
-        int totalPlayers = gameViewModel.getPlayers();
         int dealerIdx = gameViewModel.getDealer();
+        int sbIdx = gameViewModel.getSmallBlindSeat();
+        int bbIdx = gameViewModel.getBigBlindSeat();
 
-        int sbIdx = (totalPlayers == 2) ? dealerIdx : (dealerIdx + 1) % totalPlayers;
-        int bbIdx = (totalPlayers == 2) ? (dealerIdx + 1) % totalPlayers : (dealerIdx + 2) % totalPlayers;
-
-        String[] seatRoles = new String[totalPlayers];
-        Arrays.fill(seatRoles, "");
-
-        seatRoles[dealerIdx] = "/blinds/dealer.png";
+        String[] seatRoles = new String[infoPanels.size() + 1];
         seatRoles[sbIdx] = "/blinds/small_blind.png";
         seatRoles[bbIdx] = "/blinds/big_blind.png";
-
-        if (totalPlayers == 2) {
-            seatRoles[dealerIdx] = "/blinds/dealer_small_blind.png";
-        }
+        seatRoles[dealerIdx] = dealerIdx == sbIdx
+                ? "/blinds/dealer_small_blind.png" : "/blinds/dealer.png";
 
         if (role != null) {
             this.remove(role);
             role = null;
         }
-        if (!seatRoles[0].isEmpty()) {
+        if (seatRoles[0] != null) {
             role = ViewUtils.createImage(seatRoles[0], 0.01, 0.915, 0.045);
             this.add(role);
             this.setComponentZOrder(role, 0);
@@ -266,15 +258,9 @@ public class GameView extends JPanel implements PropertyChangeListener {
 
         for (int i = 0; i < infoPanels.size(); i++) {
             infoPanels.get(i).updateRole(seatRoles[i + 1]);
-        }
-
-        // 3. Update active AI opponent panels (indices 1 to totalPlayers - 1)
-        for (int i = 0; i < infoPanels.size(); i++) {
-            infoPanels.get(i).updateRole(seatRoles[i + 1]);
             updateOpponentCards(i);
         }
 
-        // 4. Refresh your hole cards ("revealed") and the 5 community cards ("hidden")
         updatePlayerCards();
         updateCommunityCards();
 
