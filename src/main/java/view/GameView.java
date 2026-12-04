@@ -5,6 +5,7 @@ import interface_adapters.game.GameViewModel;
 import view.swing_assets.CardLabel;
 import view.swing_assets.OpponentInfoPanel;
 import view.swing_assets.PlayerChoicePanel;
+import view.swing_assets.PokerBackdrop;
 
 import javax.swing.*;
 import java.awt.*;
@@ -24,6 +25,7 @@ public class GameView extends JPanel implements PropertyChangeListener {
     private final List<JLabel> opponentActionLabels = new ArrayList<>();
     private final List<CardLabel> communityCardLabels = new ArrayList<>();
     private final List<JLabel> chipLabels = new ArrayList<>();
+    private final PokerBackdrop backdrop = new PokerBackdrop(this);
 
     public PlayerChoicePanel playerChoice = new PlayerChoicePanel();
 
@@ -82,6 +84,12 @@ public class GameView extends JPanel implements PropertyChangeListener {
         this.add(messageLabel);
         this.add(potLabel);
         this.add(pokerTable);
+    }
+
+    @Override
+    protected void paintComponent(Graphics graphics) {
+        super.paintComponent(graphics);
+        backdrop.paint(graphics, getWidth(), getHeight());
     }
 
     public void updatePlayers(int totalPlayers) {
