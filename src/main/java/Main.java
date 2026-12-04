@@ -19,6 +19,7 @@ public class Main {
         application.setResizable(false);
 
         SoundManager soundManager = new SoundManager();
-        soundManager.playLoop("/Balatro_Main_Theme.wav");
+        soundManager.installButtonSounds(application.getRootPane());
+        soundManager.playLoop("/sounds/Balatro_Main_Theme.wav");
     }
 }
