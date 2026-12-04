@@ -18,6 +18,8 @@ import java.util.Random;
 
 public class GameView extends JPanel implements PropertyChangeListener {
 
+    private static final int[] CHIP_DENOMINATIONS = {1, 5, 25, 50, 100};
+
     private final GameViewModel gameViewModel;
     private GameController gameController;
     private final List<JLabel> players = new ArrayList<>();
@@ -25,6 +27,7 @@ public class GameView extends JPanel implements PropertyChangeListener {
     private final List<JLabel> opponentActionLabels = new ArrayList<>();
     private final List<CardLabel> communityCardLabels = new ArrayList<>();
     private final List<JLabel> chipLabels = new ArrayList<>();
+    private final long[] chipStackSeeds = new Random().longs(CHIP_DENOMINATIONS.length).toArray();
     private final PokerBackdrop backdrop = new PokerBackdrop(this);
 
     public PlayerChoicePanel playerChoice = new PlayerChoicePanel();
@@ -162,13 +165,13 @@ public class GameView extends JPanel implements PropertyChangeListener {
         }
         chipLabels.clear();
 
-        Random random = new Random();
-        int[] denominations = {1, 5, 25, 50, 100};
         String[] prefixes = {"white_chip", "red_chip", "green_chip", "blue_chip", "black_chip"};
         double[] xPositions = {0.42, 0.45, 0.48, 0.51, 0.54};
 
-        for (int d = 0; d < denominations.length; d++) {
-            int count = gameViewModel.chips.getOrDefault(denominations[d], 0);
+        for (int d = 0; d < CHIP_DENOMINATIONS.length; d++) {
+            // Keep the artwork at each stack position stable as chip counts change.
+            Random random = new Random(chipStackSeeds[d]);
+            int count = gameViewModel.chips.getOrDefault(CHIP_DENOMINATIONS[d], 0);
             for (int i = 0; i < count; i++) {
                 double stackY = 0.725 - (i * 0.0035);
                 String variant = Integer.toString(random.nextInt(2) + 1);

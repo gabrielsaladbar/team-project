@@ -28,7 +28,7 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
     // How many of each of the four smaller chips to keep, so small bets can be made.
     private static final int[] SMALL_CHIP_COUNTS = {10, 5, 5, 4};
     private static final int BOT_TURN_DELAY_MS = 3000;
-    private static final int FOLDED_BOT_TURN_DELAY_MS = 500;
+    private static final int FOLDED_BOT_TURN_DELAY_MS = 250;
     private static final int BOT_ACTION_DISPLAY_MS = 600;
 
     private Timer botTurnTimer;

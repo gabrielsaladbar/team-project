@@ -1,9 +1,15 @@
 
 import javax.swing.*;
 import java.awt.*;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 
 import data_access.FileGameHistoryGateway;
 import data_access.InMemoryGameDataAccessObject;
@@ -47,10 +53,28 @@ public class PokerBuilder {
     private GameViewModel gameViewModel;
 
     private SettingsView settingsView;
-    private SettingsViewModel settingsViewModel;
+    private final List<String> availableNames = loadNames();
+    private final SettingsViewModel settingsViewModel = new SettingsViewModel(availableNames.isEmpty()
+            ? "Player" : availableNames.get(ThreadLocalRandom.current().nextInt(availableNames.size())));
 
 
     public PokerBuilder() {cardPanel.setLayout(cardLayout);}
+
+    private static List<String> loadNames() {
+        try (InputStream resource = PokerBuilder.class.getResourceAsStream("/names.txt")) {
+            if (resource != null) {
+                return new String(resource.readAllBytes(), StandardCharsets.UTF_8)
+                        .lines()
+                        .map(String::strip)
+                        .filter(name -> !name.isEmpty())
+                        .distinct()
+                        .collect(Collectors.toList());
+            }
+        } catch (IOException exception) {
+            System.err.println("Could not read names.txt: " + exception.getMessage());
+        }
+        return List.of();
+    }
 
     public PokerBuilder addMainMenuView() {
         // Creates new Main Menu View and sets it to display
@@ -71,7 +95,7 @@ public class PokerBuilder {
         this.lobbyView = new LobbyView(lobbyViewModel);
 
         LobbyPresenter lobbyPresenter = new LobbyPresenter(viewManagerModel, lobbyViewModel,
-                mainMenuViewModel, gameViewModel, settingsViewModel);
+                mainMenuViewModel, gameViewModel, settingsViewModel, availableNames);
         LobbyController lobbyController = new LobbyController(lobbyPresenter);
         lobbyView.setController(lobbyController);
 
@@ -103,7 +127,6 @@ public class PokerBuilder {
     }
 
     public PokerBuilder addSettingsView() {
-        this.settingsViewModel = new SettingsViewModel();
         this.settingsView = new SettingsView(settingsViewModel);
 
         SettingsPresenter settingsPresenter = new SettingsPresenter(viewManagerModel,
