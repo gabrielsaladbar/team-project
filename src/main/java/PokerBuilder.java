@@ -2,26 +2,32 @@
 import javax.swing.*;
 import java.awt.*;
 import java.net.URL;
+import java.nio.file.Path;
 import java.util.Random;
 
+import data_access.FileGameHistoryGateway;
 import data_access.InMemoryGameDataAccessObject;
 import entity.SimpleBotStrategy;
 
-import main.interface_adapters.game.GameController;
-import main.interface_adapters.game.GamePresenter;
-import main.interface_adapters.game.GameViewModel;
-import main.interface_adapters.ViewManagerModel;
-import main.interface_adapters.lobby.LobbyController;
-import main.interface_adapters.lobby.LobbyPresenter;
-import main.interface_adapters.lobby.LobbyViewModel;
-import main.interface_adapters.main_menu.*;
-import main.interface_adapters.settings.SettingsController;
-import main.interface_adapters.settings.SettingsPresenter;
-import main.interface_adapters.settings.SettingsViewModel;
-import main.view.*;
-import main.view.ViewManager;
+import interface_adapters.game.GameController;
+import interface_adapters.game.GamePresenter;
+import interface_adapters.game.GameViewModel;
+import interface_adapters.ViewManagerModel;
+import interface_adapters.lobby.LobbyController;
+import interface_adapters.lobby.LobbyPresenter;
+import interface_adapters.lobby.LobbyViewModel;
+import interface_adapters.main_menu.MainMenuController;
+import interface_adapters.main_menu.MainMenuPresenter;
+import interface_adapters.main_menu.MainMenuViewModel;
+import interface_adapters.settings.SettingsController;
+import interface_adapters.settings.SettingsPresenter;
+import interface_adapters.settings.SettingsViewModel;
+import interface_adapters.view_stats.ViewStatsController;
+import interface_adapters.view_stats.ViewStatsPresenter;
+import view.*;
 import use_case.player_action.PlayerActionInteractor;
 import use_case.start_hand.StartHandInteractor;
+import use_case.view_stats.ViewStatsInteractor;
 
 
 public class PokerBuilder {
@@ -88,6 +94,10 @@ public class PokerBuilder {
                 playerActionInteractor, gameViewModel);
         gameView.setController(gameController);
         gameView.playerChoice.setController(gameController);
+        gameView.playerChoice.setExitToMenuAction(() -> {
+            viewManagerModel.setActiveView(MainMenuViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
         cardPanel.add(gameView, GameViewModel.VIEW_NAME);
         return this;
     }
@@ -98,7 +108,12 @@ public class PokerBuilder {
 
         SettingsPresenter settingsPresenter = new SettingsPresenter(viewManagerModel,
                 settingsViewModel, mainMenuViewModel);
-        SettingsController settingsController = new SettingsController(settingsPresenter);
+        FileGameHistoryGateway history = new FileGameHistoryGateway(Path.of("game-history.csv"));
+        ViewStatsPresenter statsPresenter = new ViewStatsPresenter(settingsViewModel::setStatsMessage);
+        ViewStatsController statsController = new ViewStatsController(
+                new ViewStatsInteractor(history, statsPresenter));
+        SettingsController settingsController = new SettingsController(
+                settingsPresenter, statsController, "player-1");
         settingsView.setController(settingsController);
 
         cardPanel.add(settingsView, SettingsViewModel.VIEW_NAME);

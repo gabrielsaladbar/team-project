@@ -1,5 +1,5 @@
 
-import main.view.SoundManager;
+import view.SoundManager;
 
 import javax.swing.*;
 

@@ -9,8 +9,8 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
-import main.interface_adapters.view_stats.ViewStatsController;
-import main.interface_adapters.view_stats.ViewStatsPresenter;
+import interface_adapters.view_stats.ViewStatsController;
+import interface_adapters.view_stats.ViewStatsPresenter;
 
 public class ViewStatsSwingDemo {
     public static void main(String[] args) {

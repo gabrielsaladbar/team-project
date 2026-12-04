@@ -1,7 +1,7 @@
 package use_case.view_stats;
 
 import java.util.List;
-import main.interface_adapters.view_stats.ViewStatsPresenter;
+import interface_adapters.view_stats.ViewStatsPresenter;
 
 import static use_case.view_stats.GameHistoryGateway.Outcome.LOSS;
 import static use_case.view_stats.GameHistoryGateway.Outcome.TIE;
