@@ -265,6 +265,10 @@ public class PlayerChoicePanel extends JPanel {
         cancelRaiseButton.setVisible(false);
     }
 
+    public void setCallAmount(int amount) {
+        callButton.setText("Call ($" + amount + ")");
+    }
+
     public void setTurnState(String state) {
         hideChipSelector();
         nextHandButton.setVisible(false);

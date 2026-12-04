@@ -215,6 +215,7 @@ public class GameView extends JPanel implements PropertyChangeListener {
                     gameViewModel.getChipValues(),
                     gameViewModel.getCurrentBetToMatch()
             );
+            playerChoice.setCallAmount(gameViewModel.getCallAmount());
             playerChoice.setTurnState(gameViewModel.getTurnState());
             this.setComponentZOrder(playerChoice, 0);
         } else if ("chipsUpdated".equals(eventName)) {

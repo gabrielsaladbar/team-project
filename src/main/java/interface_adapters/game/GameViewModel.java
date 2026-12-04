@@ -16,6 +16,7 @@ public class GameViewModel {
 
     private String turnState = "none"; // "none", "unopened", or "facingBet"
     private int currentBetToMatch = 0;
+    private int callAmount;
     private int playerCurrentBet = 0;
     private String message = "";
     private int pot;
@@ -243,6 +244,14 @@ public class GameViewModel {
 
     public int getCurrentBetToMatch() {
         return currentBetToMatch;
+    }
+
+    public int getCallAmount() {
+        return callAmount;
+    }
+
+    public void setCallAmount(int amount) {
+        callAmount = amount;
     }
 
     public void setCurrentBetToMatch(int bet) {

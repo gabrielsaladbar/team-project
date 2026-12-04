@@ -272,7 +272,7 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
                 return "Called $" + action.substring("calls ".length());
             }
             if (action.startsWith("raises to ")) {
-                return "Raised to $" + action.substring("raises to ".length());
+                return "Raises $" + action.substring("raises to ".length());
             }
         }
         return "";
@@ -304,6 +304,7 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
     private void showTurnAndMessage(GameStateOutputData data) {
         // Go through "none" first so the buttons and chip selector always refresh.
         gameViewModel.setTurnState("none");
+        gameViewModel.setCallAmount(data.getAmountToCall());
 
         if (data.isHandOver()) {
             gameViewModel.setMessage(handResultText(data));
