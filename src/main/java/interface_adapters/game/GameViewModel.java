@@ -18,6 +18,7 @@ public class GameViewModel {
     private int currentBetToMatch = 0;
     private int playerCurrentBet = 0;
     private String message = "";
+    private int pot;
 
     // Human player's hole cards
     private String playerCard1 = "/cards/null_card.png";
@@ -280,6 +281,14 @@ public class GameViewModel {
         }
     }
 
+    public void setOpponentAction(int opponentIndex, String action) {
+        Map<String, String> opponent = players.get("player" + opponentIndex);
+        if (opponent != null) {
+            opponent.put("Action", action);
+            support.firePropertyChange("opponentActionUpdated", null, opponentIndex);
+        }
+    }
+
     public void deductOpponentChips(int opponentIndex, int amount) {
         Map<String, String> oppInfo = players.get("player" + opponentIndex);
         if (oppInfo != null) {
@@ -323,6 +332,16 @@ public class GameViewModel {
     }
 
     // --- Message shown above the table (errors and hand results) ---
+    public int getPot() {
+        return pot;
+    }
+
+    public void setPot(int amount) {
+        int previous = pot;
+        pot = amount;
+        support.firePropertyChange("potChanged", previous, amount);
+    }
+
     public void setMessage(String newMessage) {
         this.message = newMessage;
         support.firePropertyChange("messageChanged", null, newMessage);

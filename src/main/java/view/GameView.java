@@ -22,6 +22,7 @@ public class GameView extends JPanel implements PropertyChangeListener {
     private GameController gameController;
     private final List<JLabel> players = new ArrayList<>();
     private final List<OpponentInfoPanel> infoPanels = new ArrayList<>();
+    private final List<JLabel> opponentActionLabels = new ArrayList<>();
     private final List<CardLabel> communityCardLabels = new ArrayList<>();
     private final List<JLabel> chipLabels = new ArrayList<>();
 
@@ -30,6 +31,7 @@ public class GameView extends JPanel implements PropertyChangeListener {
     private final JLabel nameLabel;
     private final JLabel chipsHeldLabel;
     private final JLabel messageLabel;
+    private final JLabel potLabel;
     private JLabel role;
 
     private final CardLabel card1;
@@ -53,10 +55,15 @@ public class GameView extends JPanel implements PropertyChangeListener {
         ViewUtils.setFont(chipsHeldLabel, "Figtree SemiBold", Font.PLAIN, 16, 0.05);
         ViewUtils.setRelativeBounds(chipsHeldLabel, 0.01, 0.86, 0.28, 0.06);
 
+        potLabel = new JLabel("Pot: $" + gameViewModel.getPot(), SwingConstants.CENTER);
+        potLabel.setForeground(new Color(174, 255, 220));
+        ViewUtils.setFont(potLabel, "Figtree SemiBold", Font.PLAIN, 16, 0.04);
+        ViewUtils.setRelativeBounds(potLabel, 0.1, 0.02, 0.8, 0.045);
+
         messageLabel = new JLabel("", SwingConstants.CENTER);
         messageLabel.setForeground(new Color(241, 251, 255));
-        ViewUtils.setFont(messageLabel, "Figtree SemiBold", Font.PLAIN, 16, 0.02);
-        ViewUtils.setRelativeBounds(messageLabel, 0.1, 0.02, 0.8, 0.06);
+        ViewUtils.setFont(messageLabel, "Figtree SemiBold", Font.PLAIN, 16, 0.03);
+        ViewUtils.setRelativeBounds(messageLabel, 0.1, 0.245, 0.8, 0.045);
 
         card1 = new CardLabel("/cards/null_card.png", "", 0.205, 0.9, 0.055);
         card2 = new CardLabel("/cards/null_card.png", "", 0.248, 0.9, 0.055);
@@ -74,6 +81,7 @@ public class GameView extends JPanel implements PropertyChangeListener {
         this.add(nameLabel);
         this.add(chipsHeldLabel);
         this.add(messageLabel);
+        this.add(potLabel);
         this.add(pokerTable);
     }
 
@@ -86,6 +94,10 @@ public class GameView extends JPanel implements PropertyChangeListener {
         }
         players.clear();
         infoPanels.clear();
+        for (JLabel label : opponentActionLabels) {
+            this.remove(label);
+        }
+        opponentActionLabels.clear();
 
         int numOpp = totalPlayers - 1;
         List<String> userIcons = gameViewModel.generateUsers();
@@ -124,6 +136,13 @@ public class GameView extends JPanel implements PropertyChangeListener {
             OpponentInfoPanel panel = new OpponentInfoPanel(gameViewModel, i + 1, panelX[numOpp][i]);
             infoPanels.add(panel);
             this.add(panel);
+
+            JLabel actionLabel = new JLabel("", SwingConstants.CENTER);
+            ViewUtils.setFont(actionLabel, "Figtree SemiBold", Font.PLAIN, 14, 0.021);
+            ViewUtils.setRelativeBounds(actionLabel, panelX[numOpp][i], 0.068, 0.15, 0.03);
+            opponentActionLabels.add(actionLabel);
+            this.add(actionLabel);
+            this.setComponentZOrder(actionLabel, 0);
         }
 
         this.revalidate();
@@ -196,6 +215,18 @@ public class GameView extends JPanel implements PropertyChangeListener {
             chipsHeldLabel.setText("$" + gameViewModel.getChipsHeld());
         } else if ("messageChanged".equals(eventName)) {
             messageLabel.setText(gameViewModel.getMessage());
+        } else if ("potChanged".equals(eventName)) {
+            potLabel.setText("Pot: $" + gameViewModel.getPot());
+        } else if ("opponentActionUpdated".equals(eventName)) {
+            int opponent = (int) evt.getNewValue();
+            if (opponent >= 0 && opponent < opponentActionLabels.size()) {
+                String action = gameViewModel.players.get("player" + opponent).get("Action");
+                JLabel label = opponentActionLabels.get(opponent);
+                label.setText(action);
+                label.setForeground("Folded".equals(action)
+                        ? new Color(155, 155, 155)
+                        : new Color(235, 235, 235));
+            }
         } else if ("opponentChipsUpdated".equals(eventName)) {
             int oppIdx = (int) evt.getNewValue();
             if (oppIdx >= 0 && oppIdx < infoPanels.size()) {

@@ -8,6 +8,7 @@ import interface_adapters.game.GameController;
 import interface_adapters.game.GamePresenter;
 import interface_adapters.game.GameViewModel;
 import org.junit.jupiter.api.Test;
+import javax.swing.SwingUtilities;
 import use_case.CallingBotStrategy;
 import use_case.FoldingBotStrategy;
 import use_case.player_action.PlayerActionInteractor;
@@ -17,13 +18,17 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Random;
+import java.util.ArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GamePresenterTest {
 
     private final GameViewModel viewModel = new GameViewModel();
-    private final GamePresenter presenter = new GamePresenter(viewModel, null, null);
+    private final GamePresenter presenter = new GamePresenter(viewModel, null, null, 0);
     private final InMemoryGameDataAccessObject dataAccess = new InMemoryGameDataAccessObject();
 
     /**
@@ -31,6 +36,10 @@ class GamePresenterTest {
      * bet 10) and starts a game through the controller. Alice acts first.
      */
     private GameController startGame(BotStrategy strategy) {
+        return startGame(strategy, presenter);
+    }
+
+    private GameController startGame(BotStrategy strategy, GamePresenter gamePresenter) {
         viewModel.saveOpponentData(
                 Arrays.asList("Jim", "Janiel", "Janthony", "Jmarcus", "Jabriel", "Jomas"),
                 Arrays.asList("1000", "1000", "1000", "1000", "1000", "1000"));
@@ -40,9 +49,9 @@ class GamePresenterTest {
         viewModel.setPlayers(3);
         viewModel.startGame();
 
-        StartHandInteractor startHand = new StartHandInteractor(dataAccess, presenter, strategy,
+        StartHandInteractor startHand = new StartHandInteractor(dataAccess, gamePresenter, strategy,
                 new Random(3));
-        PlayerActionInteractor playerAction = new PlayerActionInteractor(dataAccess, presenter, strategy);
+        PlayerActionInteractor playerAction = new PlayerActionInteractor(dataAccess, gamePresenter, strategy);
         GameController controller = new GameController(startHand, playerAction, viewModel);
         controller.gameStarted();
         return controller;
@@ -50,6 +59,63 @@ class GamePresenterTest {
 
     private String path(Card card) {
         return GamePresenter.cardImagePath(card.toString());
+    }
+
+    @Test
+    void botPlaybackShowsEachTurnBeforeRestoringHandOverControls() throws Exception {
+        CountDownLatch handOver = new CountDownLatch(1);
+        List<String> thinkingMessages = new ArrayList<>();
+        SwingUtilities.invokeAndWait(() -> {
+            GamePresenter timedPresenter = new GamePresenter(viewModel, null, null, 25);
+            GameController controller = startGame(new FoldingBotStrategy(), timedPresenter);
+            viewModel.addPropertyChangeListener(event -> {
+                if ("handOver".equals(viewModel.getTurnState())) {
+                    handOver.countDown();
+                }
+                if ("opponentActionUpdated".equals(event.getPropertyName())) {
+                    int opponent = (int) event.getNewValue();
+                    String action = viewModel.players.get("player" + opponent).get("Action");
+                    if (action.startsWith("Thinking")) {
+                        thinkingMessages.add(opponent + ": "
+                                + viewModel.players.get("player0").get("Action"));
+                    }
+                }
+            });
+            controller.playerRaise(60);
+            assertEquals("none", viewModel.getTurnState());
+        });
+        assertTrue(handOver.await(5, TimeUnit.SECONDS));
+        assertEquals(List.of("0: Thinking...", "1: Folded"), thinkingMessages);
+        assertEquals("Folded", viewModel.players.get("player0").get("Action"));
+        assertEquals("Folded", viewModel.players.get("player1").get("Action"));
+    }
+
+    @Test
+    void botActionAppearsBeforeFlopAndPotIncludesUncollectedBets() throws Exception {
+        CountDownLatch humanTurn = new CountDownLatch(1);
+        List<Integer> potUpdates = new ArrayList<>();
+        List<String> boardWhenBotChecked = new ArrayList<>();
+        SwingUtilities.invokeAndWait(() -> {
+            GamePresenter timedPresenter = new GamePresenter(viewModel, null, null, 25);
+            GameController controller = startGame(new CallingBotStrategy(), timedPresenter);
+            assertEquals(30, viewModel.getPot());
+            viewModel.addPropertyChangeListener(event -> {
+                if ("potChanged".equals(event.getPropertyName())) {
+                    potUpdates.add(viewModel.getPot());
+                } else if ("opponentActionUpdated".equals(event.getPropertyName())
+                        && "Checked".equals(viewModel.players.get("player1").get("Action"))) {
+                    boardWhenBotChecked.add(viewModel.getCommunityCardStatuses().get(0));
+                } else if ("unopened".equals(viewModel.getTurnState())) {
+                    humanTurn.countDown();
+                }
+            });
+            controller.playerCall();
+            assertEquals(50, viewModel.getPot());
+        });
+        assertTrue(humanTurn.await(5, TimeUnit.SECONDS));
+        assertEquals(List.of(50, 60), potUpdates);
+        assertEquals("hidden", boardWhenBotChecked.get(0));
+        assertEquals("revealed", viewModel.getCommunityCardStatuses().get(0));
     }
 
     @Test

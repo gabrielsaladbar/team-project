@@ -3,13 +3,16 @@ package interface_adapters.game;
 import interface_adapters.ViewManagerModel;
 import interface_adapters.settings.SettingsViewModel;
 import use_case.GameStateOutputData;
+import use_case.GameStateOutputData.BotTurn;
 import use_case.player_action.PlayerActionOutputBoundary;
 import use_case.player_action.PlayerActionOutputData;
 import use_case.start_hand.StartHandOutputBoundary;
 import use_case.start_hand.StartHandOutputData;
 
+import javax.swing.Timer;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -24,20 +27,30 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
     private static final int[] DENOMINATIONS = {1, 5, 25, 50, 100};
     // How many of each of the four smaller chips to keep, so small bets can be made.
     private static final int[] SMALL_CHIP_COUNTS = {10, 5, 5, 4};
-    private static final int LOG_LINES_SHOWN = 3;
+    private static final int BOT_TURN_DELAY_MS = 3000;
+    private static final int BOT_ACTION_DISPLAY_MS = 600;
+
+    private Timer botTurnTimer;
 
     private final GameViewModel gameViewModel;
     private final SettingsViewModel settingsViewModel;
     private final ViewManagerModel viewManagerModel;
+    private final int botTurnDelayMs;
 
     // Seat on the screen for each player name: 0 is the human, 1 and up are the opponents.
     private final Map<String, Integer> seatByName = new HashMap<>();
 
     public GamePresenter(GameViewModel gameViewModel, SettingsViewModel settingsViewModel,
                          ViewManagerModel viewManagerModel) {
+        this(gameViewModel, settingsViewModel, viewManagerModel, BOT_TURN_DELAY_MS);
+    }
+
+    public GamePresenter(GameViewModel gameViewModel, SettingsViewModel settingsViewModel,
+                         ViewManagerModel viewManagerModel, int botTurnDelayMs) {
         this.gameViewModel = gameViewModel;
         this.settingsViewModel = settingsViewModel;
         this.viewManagerModel = viewManagerModel;
+        this.botTurnDelayMs = botTurnDelayMs;
     }
 
     /**
@@ -45,9 +58,7 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
      */
     @Override
     public void prepareSuccessView(StartHandOutputData outputData) {
-        showTable(outputData);
-        gameViewModel.beginDealing();
-        showTurnAndMessage(outputData);
+        playBotTurns(outputData, true);
     }
 
     /**
@@ -55,8 +66,7 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
      */
     @Override
     public void prepareSuccessView(PlayerActionOutputData outputData) {
-        showTable(outputData);
-        showTurnAndMessage(outputData);
+        playBotTurns(outputData, false);
     }
 
     /**
@@ -113,7 +123,63 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
         return "/cards/card_" + suitName + "_" + number + ".png";
     }
 
+    private void playBotTurns(GameStateOutputData result, boolean newDeal) {
+        if (botTurnTimer != null) {
+            botTurnTimer.stop();
+            botTurnTimer = null;
+        }
+
+        Iterator<BotTurn> turns = result.getBotTurns().iterator();
+        if (botTurnDelayMs == 0 || !turns.hasNext()) {
+            showTable(result);
+            if (newDeal) {
+                gameViewModel.beginDealing();
+            }
+            showTurnAndMessage(result);
+            return;
+        }
+
+        gameViewModel.setTurnState("none");
+        gameViewModel.setMessage("");
+        showNextBotTurn(turns, result, newDeal);
+    }
+
+    private void showNextBotTurn(Iterator<BotTurn> turns, GameStateOutputData result,
+                                 boolean newDeal) {
+        if (!turns.hasNext()) {
+            showTable(result);
+            showTurnAndMessage(result);
+            return;
+        }
+
+        BotTurn turn = turns.next();
+        GameStateOutputData before = turn.getBefore();
+        showTable(before, before.getCurrentPlayerName());
+        if (newDeal) {
+            gameViewModel.beginDealing();
+        }
+
+        schedulePlayback(botTurnDelayMs, () -> {
+            showTable(turn.getAfter());
+            schedulePlayback(Math.min(BOT_ACTION_DISPLAY_MS, botTurnDelayMs),
+                    () -> showNextBotTurn(turns, result, false));
+        });
+    }
+
+    private void schedulePlayback(int delay, Runnable update) {
+        botTurnTimer = new Timer(delay, event -> {
+            botTurnTimer = null;
+            update.run();
+        });
+        botTurnTimer.setRepeats(false);
+        botTurnTimer.start();
+    }
+
     private void showTable(GameStateOutputData data) {
+        showTable(data, "");
+    }
+
+    private void showTable(GameStateOutputData data, String thinkingBot) {
         List<String> names = data.getPlayerNames();
         for (int i = 0; i < names.size(); i++) {
             if (!seatByName.containsKey(names.get(i))) {
@@ -122,8 +188,10 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
         }
 
         gameViewModel.setDealer(seatOf(data, data.getDealerName()));
+        int currentBets = data.getPlayerBets().stream().mapToInt(Integer::intValue).sum();
+        gameViewModel.setPot(data.getPot() + currentBets);
         showHumanPlayer(data);
-        showOpponents(data);
+        showOpponents(data, thinkingBot);
         showCommunityCards(data.getCommunityCards());
     }
 
@@ -140,7 +208,7 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
         gameViewModel.setPlayerCurrentBet(data.getPlayerBets().get(0));
     }
 
-    private void showOpponents(GameStateOutputData data) {
+    private void showOpponents(GameStateOutputData data, String thinkingBot) {
         // Opponents who ran out of chips are no longer in the game; show them as empty seats.
         boolean[] stillPlaying = new boolean[gameViewModel.getPlayers()];
         List<String> names = data.getPlayerNames();
@@ -161,14 +229,46 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
                         cardImagePath(cards[1]), "revealed");
             }
             gameViewModel.setOpponentChips(opponent, data.getPlayerChips().get(i));
+            String botName = names.get(i);
+            String action;
+            if (data.getPlayerFolded().get(i)) {
+                action = "Folded";
+            } else if (botName.equals(thinkingBot)) {
+                action = "Thinking...";
+            } else {
+                action = latestBotAction(data.getActionLog(), botName);
+            }
+            gameViewModel.setOpponentAction(opponent, action);
         }
 
         for (int seat = 1; seat < stillPlaying.length; seat++) {
             if (!stillPlaying[seat]) {
                 gameViewModel.setOpponentCards(seat - 1, NO_CARD, NO_CARD, "");
                 gameViewModel.setOpponentChips(seat - 1, 0);
+                gameViewModel.setOpponentAction(seat - 1, "");
             }
         }
+    }
+
+    private String latestBotAction(List<String> log, String botName) {
+        String prefix = botName + " ";
+        for (int i = log.size() - 1; i >= 0; i--) {
+            String entry = log.get(i);
+            if (!entry.startsWith(prefix)) {
+                continue;
+            }
+            String action = entry.substring(prefix.length());
+            if (action.equals("checks")) {
+                return "Checked";
+            }
+            if (action.startsWith("calls ")) {
+                return "Called $" + action.substring("calls ".length());
+            }
+            if (action.startsWith("raises to ")) {
+                return "Raised to $" + action.substring("raises to ".length());
+            }
+        }
+        return "";
     }
 
     /**
@@ -204,7 +304,7 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
             return;
         }
 
-        gameViewModel.setMessage(recentActionsText(data));
+        gameViewModel.setMessage("");
         if (data.isHumanTurn()) {
             // The chip selector counts chips being added, not the total bet.
             int humanBet = data.getPlayerBets().get(0);
@@ -237,29 +337,6 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
             text = text + " with " + data.getWinningHand().toLowerCase().replace('_', ' ');
         }
         return text;
-    }
-
-    private String recentActionsText(GameStateOutputData data) {
-        String text = "Pot: $" + data.getPot();
-        List<String> log = data.getActionLog();
-        int start = Math.max(0, log.size() - LOG_LINES_SHOWN);
-        for (int i = start; i < log.size(); i++) {
-            text = text + "  |  " + useDisplayNames(data, log.get(i));
-        }
-        return text;
-    }
-
-    /**
-     * The use cases call the bots "Bot 1", "Bot 2" and so on, but the screen shows
-     * the names chosen in the lobby.
-     */
-    private String useDisplayNames(GameStateOutputData data, String line) {
-        List<String> names = data.getPlayerNames();
-        String result = line;
-        for (int i = 1; i < names.size(); i++) {
-            result = result.replace(names.get(i), displayName(data, names.get(i)));
-        }
-        return result;
     }
 
     private String displayName(GameStateOutputData data, String name) {
