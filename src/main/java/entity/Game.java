@@ -2,6 +2,7 @@ package entity;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * The state of a poker game: the players, the deck, the community cards, the pot,
@@ -27,6 +28,7 @@ public class Game {
     private Stage stage;
     private HandCategory winningCategory;
     private int amountWon;
+    private String handId;
 
     /**
      * Creates a game that has not started its first hand yet.
@@ -232,6 +234,17 @@ public class Game {
         winners.clear();
         winningCategory = null;
         amountWon = 0;
+    }
+
+    /** Assign a fresh identity before dealing either the first or next hand. */
+    public void beginHand() {
+        clearHandResult();
+        handId = UUID.randomUUID().toString();
+    }
+
+    /** The same ID is used for all saves of one dealt hand, including retries. */
+    public String getHandId() {
+        return handId;
     }
 
     public List<Player> getWinners() {

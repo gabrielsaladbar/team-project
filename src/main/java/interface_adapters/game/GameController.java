@@ -31,6 +31,7 @@ public class GameController {
      * The small blind is the lobby's minimum bet and the big blind is twice that.
      */
     public void gameStarted() {
+        gameViewModel.setTurnState("starting");
         String name = gameViewModel.getName();
         int numberOfBots = gameViewModel.getPlayers() - 1;
         int startingChips = gameViewModel.getChipsHeld();

@@ -45,6 +45,9 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
      */
     @Override
     public void prepareSuccessView(StartHandOutputData outputData) {
+        if ("starting".equals(gameViewModel.getTurnState())) {
+            seatByName.clear();
+        }
         showTable(outputData);
         gameViewModel.beginDealing();
         showTurnAndMessage(outputData);
@@ -66,7 +69,7 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
     public void prepareFailView(String errorMessage) {
         String state = gameViewModel.getTurnState();
         gameViewModel.setTurnState("none");
-        gameViewModel.setTurnState(state);
+        gameViewModel.setTurnState("starting".equals(state) ? "startFailed" : state);
         gameViewModel.setMessage(errorMessage);
     }
 

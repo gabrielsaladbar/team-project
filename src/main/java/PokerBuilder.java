@@ -6,7 +6,9 @@ import java.nio.file.Path;
 import java.util.Random;
 
 import data_access.FileGameHistoryGateway;
+import data_access.FilePlayerProfileGateway;
 import data_access.InMemoryGameDataAccessObject;
+import entity.PlayerProfile;
 import entity.SimpleBotStrategy;
 
 import interface_adapters.game.GameController;
@@ -25,6 +27,8 @@ import interface_adapters.settings.SettingsViewModel;
 import interface_adapters.view_stats.ViewStatsController;
 import interface_adapters.view_stats.ViewStatsPresenter;
 import view.*;
+import use_case.ProfileGameSession;
+import use_case.profile.LocalProfileSession;
 import use_case.player_action.PlayerActionInteractor;
 import use_case.start_hand.StartHandInteractor;
 import use_case.view_stats.ViewStatsInteractor;
@@ -47,10 +51,23 @@ public class PokerBuilder {
     private GameViewModel gameViewModel;
 
     private SettingsView settingsView;
-    private SettingsViewModel settingsViewModel;
+    private final SettingsViewModel settingsViewModel = new SettingsViewModel();
+    private final FilePlayerProfileGateway profiles;
+    private final LocalProfileSession profileSelection;
 
 
-    public PokerBuilder() {cardPanel.setLayout(cardLayout);}
+    public PokerBuilder() {
+        this(Path.of(System.getProperty("user.home"), "poker-stats", "profiles"), Path.of("game-history.csv"));
+    }
+
+    PokerBuilder(Path profileDirectory, Path legacyHistory) {
+        cardPanel.setLayout(cardLayout);
+        profiles = new FilePlayerProfileGateway(profileDirectory, new FileGameHistoryGateway(legacyHistory));
+        // The original lobby's starting stack at its default small blind of 10.
+        PlayerProfile initial = new PlayerProfile("player-1", SettingsViewModel.USER_NAME,
+                SettingsViewModel.USER_PFP, 5600);
+        profileSelection = new LocalProfileSession(profiles, initial);
+    }
 
     public PokerBuilder addMainMenuView() {
         // Creates new Main Menu View and sets it to display
@@ -90,30 +107,31 @@ public class PokerBuilder {
                 gamePresenter, botStrategy, new Random());
         PlayerActionInteractor playerActionInteractor = new PlayerActionInteractor(gameDataAccess,
                 gamePresenter, botStrategy);
-        GameController gameController = new GameController(startHandInteractor,
-                playerActionInteractor, gameViewModel);
+        ProfileGameSession session = new ProfileGameSession(gameDataAccess, startHandInteractor,
+                playerActionInteractor, profileSelection::current, profiles::saveResult, gamePresenter::prepareFailView);
+        GameController gameController = new GameController(session, session, gameViewModel);
         gameView.setController(gameController);
         gameView.playerChoice.setController(gameController);
         gameView.playerChoice.setExitToMenuAction(() -> {
-            viewManagerModel.setActiveView(MainMenuViewModel.VIEW_NAME);
-            viewManagerModel.notifyViewChanged();
+            if (session.retryPendingSave()) {
+                viewManagerModel.setActiveView(MainMenuViewModel.VIEW_NAME);
+                viewManagerModel.notifyViewChanged();
+            }
         });
         cardPanel.add(gameView, GameViewModel.VIEW_NAME);
         return this;
     }
 
     public PokerBuilder addSettingsView() {
-        this.settingsViewModel = new SettingsViewModel();
         this.settingsView = new SettingsView(settingsViewModel);
 
         SettingsPresenter settingsPresenter = new SettingsPresenter(viewManagerModel,
                 settingsViewModel, mainMenuViewModel);
-        FileGameHistoryGateway history = new FileGameHistoryGateway(Path.of("game-history.csv"));
         ViewStatsPresenter statsPresenter = new ViewStatsPresenter(settingsViewModel::setStatsMessage);
         ViewStatsController statsController = new ViewStatsController(
-                new ViewStatsInteractor(history, statsPresenter));
+                new ViewStatsInteractor(profiles, statsPresenter));
         SettingsController settingsController = new SettingsController(
-                settingsPresenter, statsController, "player-1");
+                settingsPresenter, statsController, settingsViewModel, profileSelection);
         settingsView.setController(settingsController);
 
         cardPanel.add(settingsView, SettingsViewModel.VIEW_NAME);
