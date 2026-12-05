@@ -6,6 +6,11 @@ import java.nio.file.Path;
 import java.util.Random;
 
 import data_access.FileGameHistoryGateway;
+import data_access.OanorHandOddsGateway;
+import java.io.IOException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.logging.Logger;
 import data_access.FilePlayerProfileGateway;
 import data_access.InMemoryGameDataAccessObject;
 import entity.PlayerProfile;
@@ -53,6 +58,12 @@ public class PokerBuilder {
     private SettingsView settingsView;
     private final SettingsViewModel settingsViewModel = new SettingsViewModel();
     private final FilePlayerProfileGateway profiles;
+    private final OanorHandOddsGateway decisionOdds = new OanorHandOddsGateway();
+    private final ExecutorService oddsWorker = Executors.newSingleThreadExecutor(task -> {
+        Thread worker = new Thread(task, "profile-decision-odds");
+        worker.setDaemon(true);
+        return worker;
+    });
     private final LocalProfileSession profileSelection;
 
 
@@ -108,7 +119,12 @@ public class PokerBuilder {
         PlayerActionInteractor playerActionInteractor = new PlayerActionInteractor(gameDataAccess,
                 gamePresenter, botStrategy);
         ProfileGameSession session = new ProfileGameSession(gameDataAccess, startHandInteractor,
-                playerActionInteractor, profileSelection::current, profiles::saveResult, gamePresenter::prepareFailView);
+                playerActionInteractor, profileSelection::current, (id, hand, time, result, chips) -> {
+                    profiles.saveResult(id, hand, time, result, chips);
+                    if (decisionOdds.isConfigured() && !result.getDecisions().isEmpty()) {
+                        oddsWorker.execute(() -> labelHand(id, hand));
+                    }
+                }, gamePresenter::prepareFailView);
         GameController gameController = new GameController(session, session, gameViewModel);
         gameView.setController(gameController);
         gameView.playerChoice.setController(gameController);
@@ -120,6 +136,16 @@ public class PokerBuilder {
         });
         cardPanel.add(gameView, GameViewModel.VIEW_NAME);
         return this;
+    }
+
+    private void labelHand(String id, String hand) {
+        try {
+            profiles.fillMissingOdds(id, hand, decisionOdds);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } catch (IOException unavailable) {
+            Logger.getLogger(PokerBuilder.class.getName()).warning("Decision odds pending: " + unavailable.getMessage());
+        }
     }
 
     public PokerBuilder addSettingsView() {

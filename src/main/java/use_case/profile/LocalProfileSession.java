@@ -23,6 +23,14 @@ public final class LocalProfileSession implements ProfileSelection {
     }
 
     @Override
+    public PlayerPreferences currentPreferences() throws IOException {
+        if (selectedId == null) {
+            current();
+        }
+        return profiles.getPlayerPreferences(selectedId);
+    }
+
+    @Override
     public PlayerProfile open(String id, String name, String photo) throws IOException {
         String displayName = (name == null || name.isBlank()) ? id : name.strip();
         String photoReference = (photo == null || photo.isBlank())

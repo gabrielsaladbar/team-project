@@ -30,6 +30,10 @@ public class OanorHandOddsGateway implements HandOddsGateway {
         this.apiKey = apiKey;
     }
 
+    public boolean isConfigured() {
+        return apiKey != null && !apiKey.isBlank();
+    }
+
     @Override
     public synchronized double getWinProbability(String holeCards, String board, int opponents)
             throws IOException, InterruptedException {

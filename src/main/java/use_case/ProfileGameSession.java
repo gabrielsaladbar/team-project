@@ -11,6 +11,7 @@ import use_case.player_action.PlayerActionInputData;
 import use_case.start_hand.StartHandInputBoundary;
 import use_case.start_hand.StartHandInputData;
 import use_case.view_stats.GameHistoryGateway.Outcome;
+import use_case.view_stats.HandResult;
 
 /** Connects the selected profile to the existing start-hand and player-action use cases. */
 public final class ProfileGameSession implements StartHandInputBoundary, PlayerActionInputBoundary {
@@ -21,7 +22,7 @@ public final class ProfileGameSession implements StartHandInputBoundary, PlayerA
 
     @FunctionalInterface
     public interface HandResults {
-        void save(String playerId, String handId, long finishedAtMillis, Outcome outcome, int chips)
+        void save(String playerId, String handId, long finishedAtMillis, HandResult result, int chips)
                 throws IOException;
     }
 
@@ -96,8 +97,9 @@ public final class ProfileGameSession implements StartHandInputBoundary, PlayerA
         Player human = game.getHumanPlayer();
         Outcome outcome = GameStateOutputData.humanOutcome(human, game.getWinners());
         int chipsAfterPayout = human.getChips();
-        // Capture the original profile, time and settled stack for every retry of this hand.
-        pending = () -> results.save(playerId, handId, finishedAt, outcome, chipsAfterPayout);
+        int netChips = chipsAfterPayout - game.getHumanChipsBeforeBlinds();
+        HandResult result = new HandResult(outcome, netChips, game.getWinningCategory(), game.getHumanDecisions());
+        pending = () -> results.save(playerId, handId, finishedAt, result, chipsAfterPayout);
         lastQueuedHand = handId;
         retryPendingSave();
     }

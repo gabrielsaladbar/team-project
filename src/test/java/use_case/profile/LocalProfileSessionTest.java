@@ -33,5 +33,9 @@ public class LocalProfileSessionTest {
         assertEquals(5600, saved.getChips());
         assertEquals(0, reopened.findRecentOutcomes("account-101", 10).size());
         assertEquals("account-101", session.current().getId());
+        storage.saveResult("account-101", "h1", 1, use_case.view_stats.GameHistoryGateway.Outcome.WIN, 5620);
+        assertEquals(1, session.currentPreferences().lastFiveWinRate.count);
+        session.open("other", "Other", null);
+        assertEquals(0, session.currentPreferences().allTimeWinRate.opportunities);
     }
 }

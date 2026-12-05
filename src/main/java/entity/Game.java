@@ -29,6 +29,10 @@ public class Game {
     private HandCategory winningCategory;
     private int amountWon;
     private String handId;
+    private int humanChipsBeforeBlinds;
+    private int streetAggressions;
+    private int lastRaiseIncrement;
+    private final List<PlayerDecision> decisions = new ArrayList<>();
 
     /**
      * Creates a game that has not started its first hand yet.
@@ -240,11 +244,38 @@ public class Game {
     public void beginHand() {
         clearHandResult();
         handId = UUID.randomUUID().toString();
+        humanChipsBeforeBlinds = getHumanPlayer().getChips();
+        decisions.clear();
     }
 
     /** The same ID is used for all saves of one dealt hand, including retries. */
     public String getHandId() {
         return handId;
+    }
+
+    public void resetStreetAggression() {
+        streetAggressions = 0;
+        lastRaiseIncrement = 0;
+    }
+
+    public void recordRaiseTo(int amount) {
+        streetAggressions++;
+        lastRaiseIncrement = amount - currentHighestBet;
+    }
+
+    public int getStreetAggressions() { return streetAggressions; }
+    public int getLastRaiseIncrement() { return lastRaiseIncrement; }
+
+    public void recordHumanDecision(ActionType action, int raiseTo) {
+        decisions.add(PlayerDecision.capture(this, action, raiseTo));
+    }
+
+    public List<PlayerDecision> getHumanDecisions() {
+        return List.copyOf(decisions);
+    }
+
+    public int getHumanChipsBeforeBlinds() {
+        return humanChipsBeforeBlinds;
     }
 
     public List<Player> getWinners() {

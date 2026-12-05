@@ -1,6 +1,8 @@
 package view;
 
 import data_access.FilePlayerProfileGateway;
+import entity.HandCategory;
+import use_case.view_stats.HandResult;
 import entity.PlayerProfile;
 import interface_adapters.ViewManagerModel;
 import interface_adapters.main_menu.MainMenuViewModel;
@@ -72,11 +74,15 @@ class SettingsProfileTest {
             assertTrue(avatar.getIcon().getIconWidth() > avatar.getIcon().getIconHeight());
         });
         assertEquals(photo.toString(), files.loadProfile("bob-7").getPhoto());
-        files.saveResult("bob-7", "hand-1", 100L, Outcome.LOSS, 5520);
+        files.saveResult("bob-7", "hand-1", 100L,
+                new HandResult(Outcome.LOSS, -80, HandCategory.ONE_PAIR), 5520);
         SwingUtilities.invokeAndWait(() -> {
             controller.refreshStats();
             label("Chips: 5520");
-            label("All time 0/1 (0%) | Last 1 game 0/1 (0%)");
+            find(JLabel.class, value -> value.getText() != null
+                    && value.getText().contains("All time 0/1 (0%) | Last 1 game 0/1 (0%)")
+                    && value.getText().contains("Last hand: -80 chips")
+                    && value.getText().contains("no recorded gain"));
             enter("Profile ID", "player-1");
             openButton().doClick(0);
             label("Alice");

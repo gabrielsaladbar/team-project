@@ -1,6 +1,10 @@
 package data_access;
 
+import entity.HandCategory;
 import entity.PlayerProfile;
+import use_case.view_stats.HandResult;
+import use_case.view_stats.ViewStatsInteractor;
+import interface_adapters.view_stats.ViewStatsPresenter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -8,6 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -19,6 +24,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static use_case.view_stats.GameHistoryGateway.Outcome.LOSS;
@@ -194,6 +200,55 @@ class FilePlayerProfileGatewayTest {
         assertThrows(IOException.class, () -> gateway.openProfile(initial));
         assertThrows(IOException.class, () -> gateway.saveResult("alice", "g1", 10L, WIN, 1100));
         assertArrayEquals(corrupt, Files.readAllBytes(file));
+    }
+
+    @Test
+    void oldRowsSurviveMigrationWithoutInventingAmountsOrCategories() throws IOException {
+        gateway.openProfile(new PlayerProfile("alice", "Alice", "", 900));
+        Path csv = csvFiles().get(0);
+        Files.write(csv, List.of("recordType,playerId,name,photo,gameId,finishedAtMillis,outcome,chipBalance",
+                "PROFILE,alice,Alice,,,,,900", "GAME,alice,,,h1,1,LOSS,900"));
+
+        assertEquals(List.of(LOSS), gateway.findRecentOutcomes("alice", 10));
+        gateway.saveResult("alice", "h2", 2L, new HandResult(WIN, 100, HandCategory.ONE_PAIR), 1000);
+        FilePlayerProfileGateway reopened = new FilePlayerProfileGateway(directory);
+        List<HandResult> hands = reopened.findRecentHands("alice", 10);
+        assertEquals(100, hands.get(0).getNetChipChange());
+        assertEquals(HandCategory.ONE_PAIR, hands.get(0).getWinningCategory());
+        assertNull(hands.get(1).getNetChipChange());
+        assertTrue(Files.readAllLines(csv).contains("GAME,alice,,,h1,1,LOSS,900,,,,,"));
+        assertTrue(Files.readAllLines(csv).contains("GAME,alice,,,h2,2,WIN,1000,100,ONE_PAIR,,,"));
+    }
+
+    @Test
+    void biggestGainsUseTheLastTenCompletedHandsAndTheMatchingCategories() throws IOException {
+        gateway.openProfile(new PlayerProfile("alice", "Alice", "", 1000));
+        gateway.saveResult("alice", "h1", 1, new HandResult(WIN, 400, HandCategory.FLUSH), 1400);
+        for (int i = 2; i <= 9; i++) {
+            gateway.saveResult("alice", "h" + i, i, new HandResult(TIE, 0, HandCategory.TWO_PAIR), 1400);
+        }
+        gateway.saveResult("alice", "h10", 10, new HandResult(WIN, 60, HandCategory.THREE_OF_A_KIND), 1460);
+        gateway.saveResult("alice", "h11", 11, new HandResult(LOSS, -10, HandCategory.ONE_PAIR), 1450);
+
+        List<String> messages = new ArrayList<>();
+        new ViewStatsInteractor(gateway, new ViewStatsPresenter(messages::add)).execute("alice");
+        String display = messages.get(0);
+        assertTrue(display.contains("Last hand: -10 chips"));
+        assertTrue(display.contains("Biggest recorded gain (all time): +400 chips (flush)"));
+        assertTrue(display.contains("Biggest recorded gain (last 10): +60 chips (three of a kind)"));
+    }
+
+    @Test
+    void retryCannotChangeARecordedAmountOrHandCategory() throws IOException {
+        gateway.openProfile(new PlayerProfile("alice", "Alice", "", 1000));
+        HandResult win = new HandResult(WIN, 80, null);
+        gateway.saveResult("alice", "a", 1, win, 1080);
+        gateway.saveResult("alice", "a", 2, win, 1080);
+        assertThrows(IOException.class, () -> gateway.saveResult("alice", "a", 2,
+                new HandResult(WIN, 81, null), 1080));
+        assertThrows(IOException.class, () -> gateway.saveResult("alice", "a", 2,
+                new HandResult(WIN, 80, HandCategory.FLUSH), 1080));
+        assertEquals(1, gateway.findRecentHands("alice", 10).size());
     }
 
     private List<Path> csvFiles() throws IOException {

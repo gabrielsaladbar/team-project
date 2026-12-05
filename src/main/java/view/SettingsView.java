@@ -52,9 +52,13 @@ public class SettingsView extends JPanel implements ActionListener {
 
         JLabel statsSummary = new JLabel();
         ViewUtils.setFont(statsSummary, "Figtree SemiBold", Font.PLAIN, 16, 0.025);
-        ViewUtils.setRelativeBounds(statsSummary, 0.05, 0.37, 0.55, 0.10);
+        ViewUtils.setRelativeBounds(statsSummary, 0.05, 0.37, 0.59, 0.31);
         statsSummary.setForeground(new Color(171, 221, 255));
-        settingsViewModel.addStatsListener(event -> statsSummary.setText((String) event.getNewValue()));
+        settingsViewModel.addStatsListener(event -> {
+            String text = (String) event.getNewValue();
+            text = text.replace(" | Last 5:", "\nLast 5:");
+            statsSummary.setText(text.contains("\n") ? "<html>" + text.replace("\n", "<br>") + "</html>" : text);
+        });
 
         returnButton = new JButton("<- Return");
         ViewUtils.setFont(returnButton, "Figtree Black", Font.BOLD, 28, 0.04);

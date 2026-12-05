@@ -8,6 +8,9 @@ public interface ProfileSelection {
     /** Returns the current profile with its latest saved chip balance. */
     PlayerProfile current() throws IOException;
 
+    /** Aggregates for the active player, using only settled hands. */
+    PlayerPreferences currentPreferences() throws IOException;
+
     /**
      * Opens the profile with this ID, using the supplied name and photo only for a new profile.
      * The photo can refer to a bundled resource or to a local image file.

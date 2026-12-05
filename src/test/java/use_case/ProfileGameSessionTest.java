@@ -6,6 +6,7 @@ import entity.ActionType;
 import entity.BotStrategy;
 import entity.Card;
 import entity.Game;
+import entity.HandCategory;
 import entity.PlayerProfile;
 import entity.Rank;
 import entity.Stage;
@@ -77,6 +78,8 @@ class ProfileGameSessionTest {
         assertEquals(980, game.getPlayers().get(1).getChips());
         assertTrue(files.findRecentOutcomes(active, 10).isEmpty());
         String firstHand = game.getHandId();
+        session.execute(new PlayerActionInputData(ActionType.CHECK, 0)); // Invalid while facing the blind.
+        assertTrue(game.getHumanDecisions().isEmpty());
         act(ActionType.FOLD);
         assertEquals(640, files.loadProfile(active).getChips());
         act(ActionType.FOLD);
@@ -86,10 +89,58 @@ class ProfileGameSessionTest {
         assertNotEquals(firstHand, game.getHandId());
         act(ActionType.FOLD);
         assertEquals(620, files.loadProfile(active).getChips());
+        assertEquals(1, files.findRecentHands(active, 2).get(0).getDecisions().size());
+        var first = files.findRecentHands(active, 2).get(1).getDecisions().get(0);
+        assertEquals(ActionType.FOLD, first.action);
+        assertEquals(640, first.stack);
+        assertEquals(10, first.toCall);
+        assertEquals(0, first.priorAggressions);
+        assertEquals("", first.board);
+        assertFalse(first.canThreeBet());
+        assertEquals(-20, files.findRecentHands(active, 2).get(0).getNetChipChange());
+        assertEquals(-10, files.findRecentHands(active, 2).get(1).getNetChipChange());
         assertEquals(List.of(Outcome.LOSS, Outcome.LOSS), files.findRecentOutcomes(active, 10));
 
         session.execute(table);
         assertEquals(610, games.getCurrentGame().getHumanPlayer().getChips());
+    }
+
+    @Test
+    void aLegalPreflopReraiseIsCountedOnceInTheRealGame() throws IOException {
+        session = sessionWithBots((game, bot) -> {
+            if (game.getStage() == Stage.PRE_FLOP && game.getStreetAggressions() == 0) {
+                return new entity.BotDecision(ActionType.RAISE, game.getMinimumRaiseTo());
+            }
+            return new entity.BotDecision(ActionType.FOLD, 0);
+        }, files::saveResult);
+        session.execute(table);
+        act(ActionType.CALL); // Limp, then the big blind opens to 40.
+        session.execute(new PlayerActionInputData(ActionType.RAISE, 80));
+        var p = files.getPlayerPreferences(active);
+        assertEquals(1, p.threeBetRate.count);
+        assertEquals(1, p.threeBetRate.opportunities);
+        assertEquals(1, p.facingRaiseSize(20, 20).rate(ActionType.RAISE).count);
+        assertEquals(0, p.facingReraise().rate(ActionType.RAISE).opportunities);
+    }
+
+    @Test
+    void botReraiseIsCapturedBeforeHumanFoldAndTheDecisionIsIsolatedByPlayer() throws IOException {
+        session = sessionWithBots((game, bot) -> new entity.BotDecision(ActionType.RAISE,
+                game.getMinimumRaiseTo()), files::saveResult);
+        session.execute(table);
+        session.execute(new PlayerActionInputData(ActionType.RAISE, 40));
+        act(ActionType.FOLD);
+        var decisions = files.findRecentHands(active, 1).get(0).getDecisions();
+        assertEquals(2, decisions.size());
+        var fold = decisions.get(1);
+        assertEquals(2, fold.priorAggressions);
+        assertEquals(610, fold.stack);
+        assertEquals(20, fold.lastRaiseIncrement);
+        assertEquals(20, fold.toCall);
+        assertTrue(fold.facingReraise());
+        assertFalse(fold.canThreeBet());
+        assertEquals(1, files.getPlayerPreferences(active).facingReraise().rate(ActionType.FOLD).count);
+        assertEquals(0, files.getPlayerPreferences("bob").facingReraise().rate(ActionType.FOLD).opportunities);
     }
 
     @Test
@@ -99,6 +150,9 @@ class ProfileGameSessionTest {
         session.execute(new PlayerActionInputData(ActionType.RAISE, 40));
         assertEquals(List.of(Outcome.WIN), files.findRecentOutcomes(active, 10));
         assertEquals(670, files.loadProfile(active).getChips());
+        assertEquals(40, files.findRecentHands(active, 1).get(0).getDecisions().get(0).raiseTo);
+        assertEquals(20, files.findRecentHands(active, 1).get(0).getNetChipChange());
+        assertNull(files.findRecentHands(active, 1).get(0).getWinningCategory());
     }
 
     @Test
@@ -119,6 +173,8 @@ class ProfileGameSessionTest {
         act(ActionType.CHECK);
         assertEquals(List.of(Outcome.TIE), files.findRecentOutcomes(active, 10));
         assertEquals(650, files.loadProfile(active).getChips());
+        assertEquals(0, files.findRecentHands(active, 1).get(0).getNetChipChange());
+        assertEquals(HandCategory.STRAIGHT_FLUSH, files.findRecentHands(active, 1).get(0).getWinningCategory());
     }
 
     @Test

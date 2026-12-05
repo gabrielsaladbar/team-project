@@ -42,7 +42,7 @@ class ViewStatsSwingTest {
         clickSettingsAndCheckLabel((playerId, limit) -> {
             requestedPlayer.set(playerId);
             return List.of(WIN, LOSS, TIE);
-        }, "All time 1/3 (33%) | Last 3 games 1/3 (33%)");
+        }, "<html>All time 1/3 (33%) | Last 3 games 1/3 (33%)<br>Last 5: 1/3 (33%)</html>");
         assertEquals("alice", requestedPlayer.get());
     }
 

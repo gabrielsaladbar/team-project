@@ -17,30 +17,30 @@ class ViewStatsTest {
     @Test
     void twoOldWinsCountOnlyTowardLifetimeRate() {
         // Games are newest first. The last two entries are the oldest.
-        assertEquals("All time 5/12 (42%) | Last 10 games 3/10 (30%)",
+        assertEquals("All time 5/12 (42%) | Last 10 games 3/10 (30%) | Last 5: 2/5 (40%)",
                 display(WIN, LOSS, TIE, WIN, LOSS, LOSS, WIN, LOSS, LOSS, LOSS, WIN, WIN));
     }
 
     @Test
     void exactlyTenGamesUseTheSameWindow() {
-        assertEquals("All time 2/10 (20%) | Last 10 games 2/10 (20%)",
+        assertEquals("All time 2/10 (20%) | Last 10 games 2/10 (20%) | Last 5: 2/5 (40%)",
                 display(WIN, LOSS, WIN, TIE, LOSS, LOSS, LOSS, LOSS, LOSS, LOSS));
     }
 
     @Test
     void tieCountsAsPlayedAndOneThirdRoundsTo33Percent() {
-        assertEquals("All time 1/3 (33%) | Last 3 games 1/3 (33%)",
+        assertEquals("All time 1/3 (33%) | Last 3 games 1/3 (33%) | Last 5: 1/3 (33%)",
                 display(WIN, TIE, LOSS));
     }
 
     @Test
     void oneWinUsesSingularGameAnd100Percent() {
-        assertEquals("All time 1/1 (100%) | Last 1 game 1/1 (100%)", display(WIN));
+        assertEquals("All time 1/1 (100%) | Last 1 game 1/1 (100%) | Last 5: 1/1 (100%)", display(WIN));
     }
 
     @Test
     void oneTieMeansZeroWinsInOneCompletedGame() {
-        assertEquals("All time 0/1 (0%) | Last 1 game 0/1 (0%)", display(TIE));
+        assertEquals("All time 0/1 (0%) | Last 1 game 0/1 (0%) | Last 5: 0/1 (0%)", display(TIE));
     }
 
     @Test
