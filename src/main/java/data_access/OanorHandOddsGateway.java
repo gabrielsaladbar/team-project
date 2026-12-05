@@ -17,8 +17,18 @@ public class OanorHandOddsGateway implements HandOddsGateway {
     private static final String CARD = "[2-9TJQKA][cdhs]";
 
     private final HttpClient client = HttpClient.newHttpClient();
-    private final String apiKey = System.getenv("OANOR_API_KEY");
+    private final String endpoint;
+    private final String apiKey;
     private long nextRequest = System.nanoTime();
+
+    public OanorHandOddsGateway() {
+        this(ENDPOINT, System.getenv("OANOR_API_KEY"));
+    }
+
+    OanorHandOddsGateway(String endpoint, String apiKey) {
+        this.endpoint = endpoint;
+        this.apiKey = apiKey;
+    }
 
     @Override
     public synchronized double getWinProbability(String holeCards, String board, int opponents)
@@ -36,7 +46,7 @@ public class OanorHandOddsGateway implements HandOddsGateway {
             throw new IllegalArgumentException("Expected 1 to 5 opponents.");
         }
 
-        String url = ENDPOINT + "?hero=" + holeCards + "&opponents=" + opponents;
+        String url = endpoint + "?hero=" + holeCards + "&opponents=" + opponents;
         if (!board.isEmpty()) {
             url += "&board=" + board;
         }
