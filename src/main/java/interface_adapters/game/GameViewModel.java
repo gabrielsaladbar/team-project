@@ -16,8 +16,12 @@ public class GameViewModel {
 
     private String turnState = "none"; // "none", "unopened", or "facingBet"
     private int currentBetToMatch = 0;
+    private int callAmount;
     private int playerCurrentBet = 0;
+    private Map<Integer, Integer> raiseSelection = Map.of();
+    private int raiseSelectionAmount;
     private String message = "";
+    private int pot;
 
     // Human player's hole cards
     private String playerCard1 = "/cards/null_card.png";
@@ -37,6 +41,8 @@ public class GameViewModel {
     private int chipsHeld;
     private int num_players;
     private int dealer;
+    private int smallBlindSeat;
+    private int bigBlindSeat;
     public final Map<Integer, Integer> chips = new HashMap<>();
     private final List<Integer> chipValues = new ArrayList<>();
 
@@ -242,6 +248,14 @@ public class GameViewModel {
         return currentBetToMatch;
     }
 
+    public int getCallAmount() {
+        return callAmount;
+    }
+
+    public void setCallAmount(int amount) {
+        callAmount = amount;
+    }
+
     public void setCurrentBetToMatch(int bet) {
         this.currentBetToMatch = bet;
     }
@@ -265,6 +279,17 @@ public class GameViewModel {
         support.firePropertyChange("chipsUpdated", null, null);
     }
 
+    void setRaiseSelection(Map<Integer, Integer> selectedChips, int amount) {
+        raiseSelection = Map.copyOf(selectedChips);
+        raiseSelectionAmount = amount;
+    }
+
+    void applyRaiseSelection() {
+        if (!raiseSelection.isEmpty()) {
+            deductPlayerChips(raiseSelection, raiseSelectionAmount);
+        }
+    }
+
     public void setPlayerChips(int newChipsHeld, Map<Integer, Integer> chipCounts) {
         chipsHeld = newChipsHeld;
         chips.clear();
@@ -277,6 +302,14 @@ public class GameViewModel {
         if (oppInfo != null) {
             oppInfo.put("Chips", Integer.toString(amount));
             support.firePropertyChange("opponentChipsUpdated", null, opponentIndex);
+        }
+    }
+
+    public void setOpponentAction(int opponentIndex, String action) {
+        Map<String, String> opponent = players.get("player" + opponentIndex);
+        if (opponent != null) {
+            opponent.put("Action", action);
+            support.firePropertyChange("opponentActionUpdated", null, opponentIndex);
         }
     }
 
@@ -307,8 +340,18 @@ public class GameViewModel {
         return dealer;
     }
 
-    public void setDealer(int newDealer) {
-        dealer = newDealer;
+    public int getSmallBlindSeat() {
+        return smallBlindSeat;
+    }
+
+    public int getBigBlindSeat() {
+        return bigBlindSeat;
+    }
+
+    public void setBlindSeats(int dealerSeat, int smallBlindSeat, int bigBlindSeat) {
+        dealer = dealerSeat;
+        this.smallBlindSeat = smallBlindSeat;
+        this.bigBlindSeat = bigBlindSeat;
     }
 
     // --- Turn State ---
@@ -323,6 +366,16 @@ public class GameViewModel {
     }
 
     // --- Message shown above the table (errors and hand results) ---
+    public int getPot() {
+        return pot;
+    }
+
+    public void setPot(int amount) {
+        int previous = pot;
+        pot = amount;
+        support.firePropertyChange("potChanged", previous, amount);
+    }
+
     public void setMessage(String newMessage) {
         this.message = newMessage;
         support.firePropertyChange("messageChanged", null, newMessage);

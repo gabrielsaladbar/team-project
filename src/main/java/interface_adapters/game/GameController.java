@@ -74,16 +74,18 @@ public class GameController {
         playerActionInteractor.execute(new PlayerActionInputData(ActionType.FOLD, 0));
     }
 
-    /**
-     * Raise from the chip selector. The chip counts are only for the display,
-     * so only the total amount is used.
-     */
+    /** Raises using the chips selected by the player. */
     public void playerRaise(Map<Integer, Integer> betChips, int totalAmount) {
-        playerRaise(totalAmount);
+        gameViewModel.setRaiseSelection(betChips, totalAmount);
+        try {
+            playerRaise(totalAmount);
+        } finally {
+            gameViewModel.setRaiseSelection(Map.of(), 0);
+        }
     }
 
     public void playerReraise(Map<Integer, Integer> betChips, int totalAmount) {
-        playerRaise(totalAmount);
+        playerRaise(betChips, totalAmount);
     }
 
 }

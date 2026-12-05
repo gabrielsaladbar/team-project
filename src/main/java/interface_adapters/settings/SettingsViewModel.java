@@ -7,9 +7,17 @@ public class SettingsViewModel {
 
     public static final String VIEW_NAME = "settings";
     public static final String USER_PFP = "/User_PFP_Example.jpg";
-    public static final String USER_NAME = "Sillyguy69420";
+    private final String userName;
     private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
     private String statsMessage = "";
+
+    public SettingsViewModel(String userName) {
+        this.userName = userName;
+    }
+
+    public String getUserName() {
+        return userName;
+    }
 
     public void setStatsMessage(String message) {
         String previous = statsMessage;

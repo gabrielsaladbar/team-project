@@ -58,7 +58,7 @@ public class SettingsView extends JPanel implements ActionListener {
         JLabel profilePicture = ViewUtils.createImage(SettingsViewModel.USER_PFP, 0.04, 0.15, 0.1);
         profilePicture.setBorder(BorderFactory.createLineBorder(Color.white, 6));
 
-        JLabel username = new JLabel(SettingsViewModel.USER_NAME);
+        JLabel username = new JLabel(settingsViewModel.getUserName());
         ViewUtils.setFont(username, "Figtree SemiBold", Font.PLAIN, 28, 0.06);
         ViewUtils.setRelativeBounds(username, 0.15, 0.18, 0.4, 0.1);
         username.setForeground(new Color(171, 221, 255));

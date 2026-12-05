@@ -2,6 +2,8 @@ package view;
 
 import interface_adapters.main_menu.MainMenuController;
 import interface_adapters.main_menu.MainMenuViewModel;
+import view.swing_assets.PokerBackdrop;
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
@@ -16,6 +18,7 @@ public class MainMenuView extends JPanel implements ActionListener {
     public final JButton playButton;
     public final JButton settingsButton;
     public final JButton exitButton;
+    private final PokerBackdrop backdrop = new PokerBackdrop(this, new Color(5, 5, 5), new Color(5, 5, 5));
 
 
     public MainMenuView(MainMenuViewModel mainMenuViewModel) {
@@ -77,6 +80,12 @@ public class MainMenuView extends JPanel implements ActionListener {
         if (event.getSource().equals(exitButton)) {
             mainMenuController.exitApplication();
         }
+    }
+
+    @Override
+    protected void paintComponent(Graphics graphics) {
+        super.paintComponent(graphics);
+        backdrop.paint(graphics, getWidth(), getHeight());
     }
 
     public void setController(MainMenuController mainMenuController) {

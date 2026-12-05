@@ -14,4 +14,9 @@ public class PlayerActionOutputData extends GameStateOutputData {
     public PlayerActionOutputData(Game game, List<ActionType> humanLegalActions) {
         super(game, humanLegalActions);
     }
+
+    public PlayerActionOutputData(Game game, List<ActionType> humanLegalActions,
+                                 List<BotTurn> botTurns) {
+        super(game, humanLegalActions, botTurns);
+    }
 }

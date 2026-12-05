@@ -16,6 +16,25 @@ import java.util.List;
  */
 public class GameStateOutputData {
 
+    /** Table snapshots immediately before and after one bot action. */
+    public static final class BotTurn {
+        private final GameStateOutputData before;
+        private final GameStateOutputData after;
+
+        public BotTurn(GameStateOutputData before, GameStateOutputData after) {
+            this.before = before;
+            this.after = after;
+        }
+
+        public GameStateOutputData getBefore() {
+            return before;
+        }
+
+        public GameStateOutputData getAfter() {
+            return after;
+        }
+    }
+
     public static final String HIDDEN_CARDS = "?? ??";
 
     private final List<String> playerNames = new ArrayList<>();
@@ -27,6 +46,7 @@ public class GameStateOutputData {
     private final List<String> communityCards = new ArrayList<>();
     private final List<String> legalActions = new ArrayList<>();
     private final List<String> actionLog;
+    private final List<BotTurn> botTurns;
     private final List<String> winnerNames = new ArrayList<>();
     private final String dealerName;
     private final int pot;
@@ -47,6 +67,12 @@ public class GameStateOutputData {
      * @param humanLegalActions the moves the human may make now (empty if it is not their turn)
      */
     public GameStateOutputData(Game game, List<ActionType> humanLegalActions) {
+        this(game, humanLegalActions, List.of());
+    }
+
+    public GameStateOutputData(Game game, List<ActionType> humanLegalActions,
+                               List<BotTurn> botTurns) {
+        this.botTurns = List.copyOf(botTurns);
         List<Player> players = game.getPlayers();
         Player human = game.getHumanPlayer();
         boolean showdownReached = game.getStage() == Stage.SHOWDOWN
@@ -155,6 +181,10 @@ public class GameStateOutputData {
 
     public List<String> getLegalActions() {
         return new ArrayList<>(legalActions);
+    }
+
+    public List<BotTurn> getBotTurns() {
+        return botTurns;
     }
 
     public List<String> getActionLog() {
