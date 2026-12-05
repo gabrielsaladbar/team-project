@@ -2,6 +2,7 @@ package view.swing_assets;
 
 import javax.swing.JComponent;
 import javax.swing.Timer;
+import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -10,7 +11,7 @@ import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 import java.util.Random;
 
-/** Draws a low-resolution animated grayscale texture behind the table. */
+/** Draws a low-resolution animated texture that blends two colors. */
 public final class PokerBackdrop {
     private static final int WIDTH = 320;
     private static final int HEIGHT = 180;
@@ -24,8 +25,12 @@ public final class PokerBackdrop {
     private final float[] light = new float[pixels.length];
     private final byte[] grain = new byte[pixels.length];
     private final long startTime = System.nanoTime();
+    private final Color firstColor;
+    private final Color secondColor;
 
-    public PokerBackdrop(JComponent owner) {
+    public PokerBackdrop(JComponent owner, Color firstColor, Color secondColor) {
+        this.firstColor = firstColor;
+        this.secondColor = secondColor;
         Random noise = new Random(207);
         for (int y = 0; y < HEIGHT; y++) {
             for (int x = 0; x < WIDTH; x++) {
@@ -57,9 +62,13 @@ public final class PokerBackdrop {
         double time = (elapsed % CYCLE_NANOS) / (double) CYCLE_NANOS * 2 * Math.PI;
         for (int i = 0; i < pixels.length; i++) {
             double wave = Math.sin(spiral[i] - time + 1.25 * Math.sin(ripple[i] + 2 * time));
-            int shade = 5 + (int) Math.round(light[i] * (wave < 0 ? 3 * wave : 6 * wave))
+            double blend = (wave + 1) / 2;
+            int shade = (int) Math.round(light[i] * (wave < 0 ? 3 * wave : 6 * wave))
                     + grain[i];
-            pixels[i] = (shade << 16) | (shade << 8) | shade;
+            int red = blendChannel(firstColor.getRed(), secondColor.getRed(), blend, shade);
+            int green = blendChannel(firstColor.getGreen(), secondColor.getGreen(), blend, shade);
+            int blue = blendChannel(firstColor.getBlue(), secondColor.getBlue(), blend, shade);
+            pixels[i] = (red << 16) | (green << 8) | blue;
         }
 
         Graphics2D canvas = (Graphics2D) graphics.create();
@@ -67,5 +76,10 @@ public final class PokerBackdrop {
                 RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         canvas.drawImage(frame, 0, 0, width, height, null);
         canvas.dispose();
+    }
+
+    private static int blendChannel(int first, int second, double blend, int shade) {
+        int channel = first + (int) Math.round((second - first) * blend) + shade;
+        return Math.max(0, Math.min(255, channel));
     }
 }

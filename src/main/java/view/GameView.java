@@ -6,6 +6,7 @@ import view.swing_assets.CardLabel;
 import view.swing_assets.OpponentInfoPanel;
 import view.swing_assets.PlayerChoicePanel;
 import view.swing_assets.PokerBackdrop;
+import view.swing_assets.PotChipPile;
 
 import javax.swing.*;
 import java.awt.*;
@@ -28,7 +29,7 @@ public class GameView extends JPanel implements PropertyChangeListener {
     private final List<CardLabel> communityCardLabels = new ArrayList<>();
     private final List<JLabel> chipLabels = new ArrayList<>();
     private final long[] chipStackSeeds = new Random().longs(CHIP_DENOMINATIONS.length).toArray();
-    private final PokerBackdrop backdrop = new PokerBackdrop(this);
+    private final PokerBackdrop backdrop = new PokerBackdrop(this, new Color(5, 5, 5), new Color(5, 5, 5));
 
     public PlayerChoicePanel playerChoice = new PlayerChoicePanel();
 
@@ -36,6 +37,7 @@ public class GameView extends JPanel implements PropertyChangeListener {
     private final JLabel chipsHeldLabel;
     private final JLabel messageLabel;
     private final JLabel potLabel;
+    private final PotChipPile potChipPile = new PotChipPile();
     private JLabel role;
 
     private final CardLabel card1;
@@ -45,7 +47,7 @@ public class GameView extends JPanel implements PropertyChangeListener {
         this.gameViewModel = gameViewModel;
         this.setLayout(null);
         gameViewModel.addPropertyChangeListener(this);
-        this.setBackground(new Color(5, 5, 5));
+
 
         JLabel pokerTable = ViewUtils.createImage("/Poker_Table.png", 0.15, 0.5, 0.7);
 
@@ -63,6 +65,7 @@ public class GameView extends JPanel implements PropertyChangeListener {
         potLabel.setForeground(new Color(174, 255, 220));
         ViewUtils.setFont(potLabel, "Figtree SemiBold", Font.PLAIN, 16, 0.04);
         ViewUtils.setRelativeBounds(potLabel, 0.1, 0.02, 0.8, 0.045);
+        ViewUtils.setRelativeBounds(potChipPile, 0.615, 0.28, 0.15, 0.38);
 
         messageLabel = new JLabel("", SwingConstants.CENTER);
         messageLabel.setForeground(new Color(241, 251, 255));
@@ -86,6 +89,7 @@ public class GameView extends JPanel implements PropertyChangeListener {
         this.add(chipsHeldLabel);
         this.add(messageLabel);
         this.add(potLabel);
+        this.add(potChipPile);
         this.add(pokerTable);
     }
 
@@ -187,7 +191,7 @@ public class GameView extends JPanel implements PropertyChangeListener {
             }
         }
         for (JLabel card : communityCardLabels) {
-            this.setComponentZOrder(card, 0);
+            this.setComponentZOrder(card,  0);
         }
 
         this.revalidate();
@@ -230,7 +234,9 @@ public class GameView extends JPanel implements PropertyChangeListener {
         } else if ("messageChanged".equals(eventName)) {
             messageLabel.setText(gameViewModel.getMessage());
         } else if ("potChanged".equals(eventName)) {
-            potLabel.setText("Pot: $" + gameViewModel.getPot());
+            int pot = gameViewModel.getPot();
+            potLabel.setText("Pot: $" + pot);
+            potChipPile.updatePot(pot, gameViewModel.getChipValues());
         } else if ("opponentActionUpdated".equals(eventName)) {
             int opponent = (int) evt.getNewValue();
             if (opponent >= 0 && opponent < opponentActionLabels.size()) {

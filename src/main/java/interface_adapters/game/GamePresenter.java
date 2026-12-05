@@ -131,6 +131,17 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
         }
 
         Iterator<BotTurn> turns = result.getBotTurns().iterator();
+        if (!newDeal && botTurnDelayMs > 0 && !turns.hasNext() && result.isHandOver()
+                && result.getWinnerNames().size() == 1 && result.getAmountWon() > gameViewModel.getPot()) {
+            // A final call can trigger payout before the presenter receives another table snapshot.
+            gameViewModel.setTurnState("none");
+            gameViewModel.setPot(result.getAmountWon());
+            schedulePlayback(BOT_ACTION_DISPLAY_MS, () -> {
+                showTable(result);
+                showTurnAndMessage(result);
+            });
+            return;
+        }
         if (botTurnDelayMs == 0 || !turns.hasNext()) {
             showTable(result);
             if (newDeal) {
