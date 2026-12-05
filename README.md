@@ -40,7 +40,7 @@ _Turn:_
     Player always have the option to start a new game with original initiation or new setup or quit the game once a game 
     ends.
         -Quit
-        Once the Player leaves a finished game, all data will be summarised, calculated and stored to the database
+        Each completed hand is saved locally after the pot is paid, before the player deals again or leaves the table.
 
 _Robot:_
     -Characteristic
@@ -89,3 +89,36 @@ _API:_
 5. When only one player is left, or after the river, the pot is paid to the winner(s) and the result is shown.
 
 **Entities:** Card, Suit, Rank, Deck, Player, Game, Stage, HandEvaluator, HandValue, HandCategory, ActionType, BotStrategy, SimpleBotStrategy, BotPersonality, BotDecision.
+
+## Local player profiles
+
+Open **Settings**, enter a profile ID, and choose **Open or create profile**. For a new ID you can also enter a display name and choose a photo. Reopening the same ID restores its saved details. Starting a game without selecting a profile uses `player-1`.
+
+Each new profile starts with 5,600 chips and no completed hands. Its UTF-8 CSV lives in `poker-stats/profiles` under the user's home directory. The `PROFILE` row holds the ID, display name, local photo path or bundled avatar reference, and current chip balance. Each `GAME` row records one settled hand, its finish time, win/loss/tie outcome, and balance after payout. Settings shows the updated balance and win rates. Existing results in the old shared `game-history.csv` still count toward win rates.
+
+## Running the tests
+
+Run `mvn test` or run all tests under `src/test/java` in IntelliJ. The Swing tests click the menu's Settings button, file tests use temporary directories, and odds gateway tests send requests to a loopback server. To run the single live Oanor check, set `RUN_LIVE_POKER_TESTS=true` and `OANOR_API_KEY` in your local environment and run `OanorPokerApiLiveTest`.
+
+Each new hand records the signed chip change from before the blinds to after payout. The winning hand category is stored at showdown and is blank for pots won by folds. Settings shows the latest change and the largest positive chip gain, all time and over the last ten completed hands. Older rows still count toward win rates. Amounts and hand categories that older files did not record remain blank.
+
+### Player preferences for bots
+
+The local profile CSV stores `allTimeWinRate` and `lastFiveWinRate` in the PROFILE row as fractions from 0 to 1. Both use outright wins divided by completed hands, including ties in the denominator. A new profile has blank rates. A player with fewer than five completed hands uses all available hands for the recent rate.
+
+Every new GAME row includes a `decisions` cell containing a JSON array in action order. Each entry stores an accepted human move, street, visible board, human hole cards, live opponent count, remaining chips before acting, effective chips to call, prior voluntary bets/raises on this street, most recent raise increment, whether a raise was legal, and the chosen raise-to amount. With `OANOR_API_KEY` set, the app labels these snapshots using Oanor on a background thread after the hand is saved. It reuses the odds for identical cards, board and opponent count within a hand. Older histories have no invented decisions. Missing probabilities are excluded from odds bands, while the decision still counts toward other applicable statistics. For offline training, retry pending labels using `files.fillMissingOdds(playerId, oddsGateway)` with a configured gateway. This may make API calls.
+
+Bot code can accept `use_case.profile.PlayerPreferenceSource` in its constructor and fetch `source.getPlayerPreferences(playerId)` once before using several features. `profileSelection.currentPreferences()` gives the active player's summary. The existing bot strategy can continue using its own decision logic. Aggregate getters use completed hands, including only the player's historical actions.
+
+```java
+PlayerPreferences p = profileSelection.currentPreferences();
+PlayerPreferences.Rate folds = p.actionsAtOdds(PlayerPreferences.OddsBand.UP_TO_60).rate(ActionType.FOLD);
+PlayerPreferences.Rate againstReraises = p.facingReraise().rate(ActionType.CALL);
+PlayerPreferences.Rate threeBets = p.threeBetRate;
+PlayerPreferences.Rate underPressure = p.facingMoreThanHalfStack().rate(ActionType.FOLD);
+OptionalInt chipRangeStart = p.firstRaiseRangeWithMajorityFolds(25, 10);
+```
+
+Each rate includes `count`, `opportunities`, and `fraction()` (empty for no observations). Odds bands have inclusive upper bounds of 20%, 40%, 60%, 80%, 90%, and 100%. Fold, check, call, and raise share the denominator within a band. The game represents a postflop opening bet with its raise action. Facing a re-raise requires chips to call after a raise of a raise; checking is ordinarily unavailable. Preflop the blind is the initial bet, so a three-bet opportunity is a legal chance to re-raise exactly one voluntary opening raise.
+
+Raise size in chips is the increase over the previous highest bet. Stack pressure is the effective cost to call (capped at the player's remaining chips) divided by that stack before the decision. Reported stack bands are up to 25%, 50%, 75%, and 100%. `facingMoreThanHalfStack()` uses strictly over 50%. `firstRaiseRangeWithMajorityFolds(width, minimumSamples)` returns the inclusive lower bound of the smallest chip range with more than 50% folds and enough examples. Width 25 produces ranges 1–25, 26–50, etc. Use `firstRaiseSizeWithMajorityFolds(minimumSamples)` for exact amounts, `firstPressureWithMajorityFolds(minimumSamples)` for stack bands, and `facingRaiseSize(min, max)` to retrieve the underlying counts. These are observed responses to raises; the bettor's bluff intent is unknown.

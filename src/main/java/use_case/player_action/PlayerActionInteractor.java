@@ -60,6 +60,7 @@ public class PlayerActionInteractor implements PlayerActionInputBoundary {
             return;
         }
 
+        game.recordHumanDecision(inputData.getActionType(), inputData.getRaiseAmount());
         handManager.takeTurn(game, inputData.getActionType(), inputData.getRaiseAmount());
         handManager.playUntilHumanTurn(game);
         gameDataAccess.save(game);

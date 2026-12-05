@@ -36,7 +36,7 @@ public class LobbyPresenter {
         List<String> names = List.of("Jim", "Janiel", "Janthony", "Jmarcus", "Jabriel", "Jomas");
         List<String> chips = List.of("1000", "1000", "1000", "1000", "1000", "1000");
         gameViewModel.saveOpponentData(names, chips);
-        gameViewModel.setName(SettingsViewModel.USER_NAME);
+        gameViewModel.setName(settingsViewModel.getPlayerName());
 
         gameViewModel.setChipValues(lobbyViewModel.getMinBet());
         gameViewModel.chips.put(1, 10);

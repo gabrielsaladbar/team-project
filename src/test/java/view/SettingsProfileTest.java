@@ -1,0 +1,129 @@
+package view;
+
+import data_access.FilePlayerProfileGateway;
+import entity.HandCategory;
+import use_case.view_stats.HandResult;
+import entity.PlayerProfile;
+import interface_adapters.ViewManagerModel;
+import interface_adapters.main_menu.MainMenuViewModel;
+import interface_adapters.settings.SettingsController;
+import interface_adapters.settings.SettingsPresenter;
+import interface_adapters.settings.SettingsViewModel;
+import interface_adapters.view_stats.ViewStatsController;
+import interface_adapters.view_stats.ViewStatsPresenter;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.image.BufferedImage;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Deque;
+import java.util.function.Predicate;
+import javax.imageio.ImageIO;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import use_case.profile.LocalProfileSession;
+import use_case.view_stats.GameHistoryGateway.Outcome;
+import use_case.view_stats.ViewStatsInteractor;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class SettingsProfileTest {
+    @TempDir Path directory;
+    private FilePlayerProfileGateway files;
+    private SettingsView view;
+    private SettingsController controller;
+
+    @BeforeEach
+    void openSettings() throws Exception {
+        files = new FilePlayerProfileGateway(directory);
+        LocalProfileSession profiles = new LocalProfileSession(files,
+                new PlayerProfile("player-1", "Alice", SettingsViewModel.USER_PFP, 5600));
+        SwingUtilities.invokeAndWait(() -> {
+            SettingsViewModel model = new SettingsViewModel();
+            ViewStatsPresenter stats = new ViewStatsPresenter(model::setStatsMessage);
+            controller = new SettingsController(
+                    new SettingsPresenter(new ViewManagerModel(), model, new MainMenuViewModel()),
+                    new ViewStatsController(new ViewStatsInteractor(files, stats)), model, profiles);
+            view = new SettingsView(model);
+            view.setController(controller);
+            controller.refreshStats();
+        });
+    }
+
+    @Test
+    void opensAnotherProfileWithItsPhotoAndRefreshesItsSettledBalance() throws Exception {
+        Path photo = directory.resolve("landscape.png");
+        ImageIO.write(new BufferedImage(4, 2, BufferedImage.TYPE_INT_RGB), "png", photo.toFile());
+        SwingUtilities.invokeAndWait(() -> {
+            label("Alice");
+            enter("Profile ID", "bob-7");
+            enter("Display name for a new profile", "Bob, Jr.");
+            enter("Photo for a new profile (optional)", photo.toString());
+            openButton().doClick(0);
+            label("Bob, Jr.");
+            label("ID: bob-7");
+            label("Chips: 5600");
+            label("Play a game to see your statistics.");
+            JLabel avatar = find(JLabel.class, value -> value.getIcon() != null);
+            assertTrue(avatar.getIcon().getIconWidth() > avatar.getIcon().getIconHeight());
+        });
+        assertEquals(photo.toString(), files.loadProfile("bob-7").getPhoto());
+        files.saveResult("bob-7", "hand-1", 100L,
+                new HandResult(Outcome.LOSS, -80, HandCategory.ONE_PAIR), 5520);
+        SwingUtilities.invokeAndWait(() -> {
+            controller.refreshStats();
+            label("Chips: 5520");
+            find(JLabel.class, value -> value.getText() != null
+                    && value.getText().contains("All time 0/1 (0%) | Last 1 game 0/1 (0%)")
+                    && value.getText().contains("Last hand: -80 chips")
+                    && value.getText().contains("no recorded gain"));
+            enter("Profile ID", "player-1");
+            openButton().doClick(0);
+            label("Alice");
+            label("Chips: 5600");
+            label("Play a game to see your statistics.");
+        });
+    }
+
+    @Test
+    void emptyIdKeepsTheCurrentProfileAndDisplaysAnError() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            openButton().doClick(0);
+            label("Enter a profile ID.");
+            label("ID: player-1");
+        });
+    }
+
+    private void enter(String caption, String text) {
+        ((JTextField) label(caption).getLabelFor()).setText(text);
+    }
+
+    private JLabel label(String text) {
+        return find(JLabel.class, value -> text.equals(value.getText()));
+    }
+
+    private JButton openButton() {
+        return find(JButton.class, value -> "Open or create profile".equals(value.getText()));
+    }
+
+    private <T extends Component> T find(Class<T> type, Predicate<T> matches) {
+        Deque<Component> components = new ArrayDeque<>();
+        components.add(view);
+        while (!components.isEmpty()) {
+            Component component = components.removeFirst();
+            if (type.isInstance(component) && matches.test(type.cast(component))) {
+                return type.cast(component);
+            }
+            if (component instanceof Container) {
+                components.addAll(Arrays.asList(((Container) component).getComponents()));
+            }
+        }
+        throw new AssertionError("Expected Swing component was missing: " + type.getSimpleName());
+    }
+}
