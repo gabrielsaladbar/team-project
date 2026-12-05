@@ -67,6 +67,7 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
      */
     @Override
     public void prepareSuccessView(PlayerActionOutputData outputData) {
+        gameViewModel.applyRaiseSelection();
         playBotTurns(outputData, false);
     }
 
@@ -225,7 +226,12 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
         gameViewModel.setPlayerCards(cardImagePath(cards[0]), cardImagePath(cards[1]), status);
 
         int chips = data.getPlayerChips().get(0);
-        gameViewModel.setPlayerChips(chips, splitIntoChips(chips));
+        int previousBalance = gameViewModel.getChipsHeld();
+        if (chips < previousBalance) {
+            gameViewModel.setPlayerChips(chips, spendChips(previousBalance, chips));
+        } else if (chips > previousBalance) {
+            gameViewModel.setPlayerChips(chips, splitIntoChips(chips));
+        }
         gameViewModel.setPlayerCurrentBet(data.getPlayerBets().get(0));
     }
 
@@ -287,6 +293,12 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
             }
             if (action.startsWith("raises to ")) {
                 return "Raises $" + action.substring("raises to ".length());
+            }
+            if (action.startsWith("posts small blind ")) {
+                return "Posts small blind ($" + action.substring("posts small blind ".length()) + ")";
+            }
+            if (action.startsWith("posts big blind ")) {
+                return "Posts big blind ($" + action.substring("posts big blind ".length()) + ")";
             }
         }
         return "";
@@ -379,6 +391,37 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
             return data.getPlayerNames().indexOf(name);
         }
         return seat;
+    }
+
+    private Map<Integer, Integer> spendChips(int previousBalance, int balance) {
+        List<Integer> values = gameViewModel.getChipValues();
+        int smallest = values.get(0);
+        int remaining = (previousBalance / smallest - balance / smallest) * smallest;
+        Map<Integer, Integer> chips = new HashMap<>(gameViewModel.chips);
+
+        for (int i = DENOMINATIONS.length - 1; i >= 0; i--) {
+            int denomination = DENOMINATIONS[i];
+            int count = chips.getOrDefault(denomination, 0);
+            int spent = Math.min(count, remaining / values.get(i));
+            chips.put(denomination, count - spent);
+            remaining -= spent * values.get(i);
+        }
+        if (remaining == 0) {
+            return chips;
+        }
+
+        // Exact change is unavailable. Break the smallest chip still in the stack.
+        for (int i = 0; i < DENOMINATIONS.length; i++) {
+            int denomination = DENOMINATIONS[i];
+            int count = chips.get(denomination);
+            if (count > 0) {
+                chips.put(denomination, count - 1);
+                splitIntoChips(values.get(i) - remaining)
+                        .forEach((key, change) -> chips.merge(key, change, Integer::sum));
+                return chips;
+            }
+        }
+        return splitIntoChips(balance);
     }
 
     /**

@@ -15,7 +15,7 @@ import use_case.player_action.PlayerActionInteractor;
 import use_case.start_hand.StartHandInteractor;
 
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Random;
 import java.util.ArrayList;
@@ -148,6 +148,18 @@ class GamePresenterTest {
     }
 
     @Test
+    void callSpendsExistingSmallChipsBeforeBreakingLargerOnes() {
+        GameController controller = startGame(new CallingBotStrategy());
+        viewModel.setPlayerChips(1000, Map.of(1, 5, 5, 19));
+
+        controller.playerCall();
+
+        assertEquals(980, viewModel.getChipsHeld());
+        assertEquals(3, viewModel.chips.get(1));
+        assertEquals(19, viewModel.chips.get(5));
+    }
+
+    @Test
     void flopTurnAndRiverAreTurnedOverByStage() {
         GameController controller = startGame(new CallingBotStrategy());
         Game game = dataAccess.getCurrentGame();
@@ -174,10 +186,13 @@ class GamePresenterTest {
     void raiseFromChipSelectorIsTurnedIntoRaiseTo() {
         GameController controller = startGame(new CallingBotStrategy());
         // Alice has nothing in yet, so adding 60 chips is a raise to 60.
-        controller.playerRaise(new HashMap<Integer, Integer>(), 60);
+        viewModel.setPlayerChips(1000, Map.of(1, 10, 5, 18));
+        controller.playerRaise(Map.of(1, 6), 60);
 
         assertEquals(180, dataAccess.getCurrentGame().getPot());
         assertEquals(940, viewModel.getChipsHeld());
+        assertEquals(4, viewModel.chips.get(1));
+        assertEquals(18, viewModel.chips.get(5));
         assertEquals("940", viewModel.players.get("player1").get("Chips"));
     }
 

@@ -18,6 +18,8 @@ public class GameViewModel {
     private int currentBetToMatch = 0;
     private int callAmount;
     private int playerCurrentBet = 0;
+    private Map<Integer, Integer> raiseSelection = Map.of();
+    private int raiseSelectionAmount;
     private String message = "";
     private int pot;
 
@@ -275,6 +277,17 @@ public class GameViewModel {
         }
         chipsHeld = Math.max(0, chipsHeld - totalAmount);
         support.firePropertyChange("chipsUpdated", null, null);
+    }
+
+    void setRaiseSelection(Map<Integer, Integer> selectedChips, int amount) {
+        raiseSelection = Map.copyOf(selectedChips);
+        raiseSelectionAmount = amount;
+    }
+
+    void applyRaiseSelection() {
+        if (!raiseSelection.isEmpty()) {
+            deductPlayerChips(raiseSelection, raiseSelectionAmount);
+        }
     }
 
     public void setPlayerChips(int newChipsHeld, Map<Integer, Integer> chipCounts) {
