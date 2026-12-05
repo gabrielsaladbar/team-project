@@ -24,8 +24,16 @@ public final class LocalProfileSession implements ProfileSelection {
 
     @Override
     public PlayerProfile open(String id, String name, String photo) throws IOException {
-        PlayerProfile profile = profiles.openProfile(new PlayerProfile(id, name, photo, initial.getChips()));
-        selectedId = profile.getId();
-        return profile;
+        String displayName = (name == null || name.isBlank()) ? id : name.strip();
+        String photoReference = (photo == null || photo.isBlank())
+                ? initial.getPhoto()
+                : photo.strip();
+
+        PlayerProfile newProfile = new PlayerProfile(
+                id, displayName, photoReference, initial.getChips());
+
+        PlayerProfile savedProfile = profiles.openProfile(newProfile);
+        selectedId = savedProfile.getId();
+        return savedProfile;
     }
 }
