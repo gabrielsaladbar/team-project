@@ -41,7 +41,7 @@ public class SettingsController {
         try {
             display(profiles.current());
         } catch (IOException e) {
-            viewModel.setProfileError("Couldn't read the current profile. Please try again.");
+            viewModel.setProfileError("Couldn't open the current profile. Create or select one in Settings.");
         }
     }
 
@@ -75,6 +75,45 @@ public class SettingsController {
         } catch (IOException e) {
             viewModel.setProfileError("Couldn't open that saved profile. Please try again.");
             return false;
+        }
+    }
+
+    public void setProfileName(String name) {
+        if (name.isBlank()) {
+            viewModel.setProfileError("Enter a display name.");
+            return;
+        }
+        updateProfile(name.strip(), null);
+    }
+
+    public void setProfilePhoto(String photo) {
+        if (photo.isBlank()) {
+            viewModel.setProfileError("Choose a profile photo.");
+            return;
+        }
+        updateProfile(null, photo.strip());
+    }
+
+    private void updateProfile(String name, String photo) {
+        try {
+            viewModel.setProfile(profiles.updateCurrent(name, photo));
+        } catch (IOException e) {
+            viewModel.setProfileError("Couldn't save the profile changes.");
+        }
+    }
+
+    public void deleteProfile(String expectedId) {
+        try {
+            PlayerProfile replacement = profiles.deleteCurrent(expectedId);
+            if (replacement == null) {
+                viewModel.setProfile(null);
+                viewModel.setStatsMessage("");
+                viewModel.setProfileError("Create or select a profile in Settings.");
+            } else {
+                display(replacement);
+            }
+        } catch (IOException e) {
+            viewModel.setProfileError("Couldn't delete the current profile.");
         }
     }
 

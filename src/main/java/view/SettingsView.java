@@ -15,6 +15,7 @@ import java.awt.event.ComponentEvent;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.text.View;
 
 public class SettingsView extends JPanel implements ActionListener {
 
@@ -46,6 +47,7 @@ public class SettingsView extends JPanel implements ActionListener {
         ViewUtils.setRelativeBounds(settingsTitle, 0, 0.02, 0.35, 0.1);
         settingsPanel.add(settingsTitle);
         settingsPanel.add(createProfileForm());
+        settingsPanel.add(createProfileEditor(settingsViewModel));
 
         JPanel statsPanel = new JPanel();
         ViewUtils.setRelativeBounds(statsPanel, 0, 0, 0.65, 1);
@@ -107,39 +109,187 @@ public class SettingsView extends JPanel implements ActionListener {
 
     private JPanel createProfileForm() {
         JTextField idField = new JTextField();
+        idField.setName("profileIdField");
+        idField.setBackground(new Color(50, 50, 50));
+        idField.setBorder(BorderFactory.createLineBorder(new Color(30, 30, 30),4));
+        idField.setForeground(Color.white);
+        ViewUtils.setFont(idField, "Figtree Medium", Font.PLAIN, 12, 0.015);
         JTextField nameField = new JTextField();
+        nameField.setName("profileNameField");
+        nameField.setBackground(new Color(50, 50, 50));
+        nameField.setBorder(BorderFactory.createLineBorder(new Color(30, 30, 30),4));
+        nameField.setForeground(Color.white);
+        ViewUtils.setFont(nameField, "Figtree Medium", Font.PLAIN, 12, 0.015);
         JTextField photoField = new JTextField();
-        JButton browse = new JButton("Choose photo");
-        browse.addActionListener(event -> {
-            JFileChooser chooser = new JFileChooser();
-            chooser.setFileFilter(new FileNameExtensionFilter("Profile images", "png", "jpg", "jpeg", "gif"));
-            if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-                photoField.setText(chooser.getSelectedFile().getAbsolutePath());
-            }
-        });
+        photoField.setName("profilePhotoField");
+        photoField.setBackground(new Color(50, 50, 50));
+        photoField.setBorder(BorderFactory.createLineBorder(new Color(30, 30, 30),4));
+        photoField.setForeground(Color.white);
+        ViewUtils.setFont(photoField, "Figtree Medium", Font.PLAIN, 12, 0.015);
+        JButton browse = new JButton("Choose Image");
+        browse.setFocusPainted(false);
+        browse.setBackground(new Color(20, 20, 50));
+        browse.setForeground(Color.white);
+        browse.setBorder(BorderFactory.createLineBorder(Color.white, 2));
+        ViewUtils.setFont(browse, "Figtree Black", Font.PLAIN, 12, 0.02);
+        Dimension browseSize = browse.getPreferredSize();
+        browse.setPreferredSize(new Dimension((int) Math.round(browseSize.width * 1.2), browseSize.height));
+        browse.addActionListener(event -> chooseImage(photoField));
         JPanel photoRow = new JPanel(new BorderLayout(4, 0));
+        photoRow.setOpaque(false);
         photoRow.add(photoField, BorderLayout.CENTER);
         photoRow.add(browse, BorderLayout.EAST);
 
         JPanel form = new JPanel(new GridLayout(0, 1, 0, 6));
         form.setOpaque(false);
         ViewUtils.setRelativeBounds(form, 0.025, 0.20, 0.30, 0.48);
-        form.add(fieldLabel("Profile ID", idField));
+        JLabel idLabel = fieldLabel("Desired Profile ID", idField);
+        ViewUtils.setFont(idLabel, "Figtree SemiBold", Font.PLAIN, 12, 0.02);
+        form.add(idLabel);
         form.add(idField);
-        form.add(fieldLabel("Display name for a new profile", nameField));
+        JLabel nameLabel = fieldLabel("Display name for new profile", nameField);
+        ViewUtils.setFont(nameLabel, "Figtree SemiBold", Font.PLAIN, 12, 0.02);
+        form.add(nameLabel);
         form.add(nameField);
-        form.add(fieldLabel("Photo for a new profile (optional)", photoField));
+        JLabel photoLabel = fieldLabel("Photo for new profile (Optional)", photoField);
+        ViewUtils.setFont(photoLabel, "Figtree SemiBold", Font.PLAIN, 12, 0.02);
+        form.add(photoLabel);
         form.add(photoRow);
-        JButton open = new JButton("Open or create profile");
+        JButton open = new JButton("Create Profile");
+        open.setName("openProfileButton");
+        open.setFocusPainted(false);
+        open.setBackground(new Color(15, 172, 154));
+        open.setForeground(Color.white);
+        ViewUtils.setFont(open, "Figtree Black", Font.PLAIN, 12, 0.02);
+        open.setBorder(BorderFactory.createLineBorder(Color.white, 2));
         open.addActionListener(event ->
                 settingsController.openProfile(idField.getText(), nameField.getText(), photoField.getText()));
         form.add(open);
         JButton viewProfiles = new JButton("View Profiles");
+        viewProfiles.setFocusPainted(false);
+        viewProfiles.setBackground(new Color(43, 175, 74));
+        viewProfiles.setForeground(Color.white);
+        viewProfiles.setBorder(BorderFactory.createLineBorder(Color.white, 2));
+        ViewUtils.setFont(viewProfiles, "Figtree Black", Font.PLAIN, 12, 0.02);
         viewProfiles.addActionListener(event -> showSavedProfiles(viewProfiles));
         form.add(viewProfiles);
         profileError.setForeground(new Color(255, 175, 175));
+        ViewUtils.setFont(profileError, "Figtree SemiBold", Font.PLAIN, 12, 0.03);
         form.add(profileError);
         return form;
+    }
+
+    private JPanel createProfileEditor(SettingsViewModel model) {
+        JPanel editor = new JPanel(new GridLayout(4, 1, 0, 6));
+        ViewUtils.setRelativeBounds(editor, 0.025, 0.70, 0.30, 0.29);
+        editor.setBackground(new Color(24, 24, 28));
+        editor.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+
+        JLabel title = new JLabel("Edit Current Profile");
+        title.setForeground(Color.WHITE);
+        ViewUtils.setFont(title, "Figtree Black", Font.PLAIN, 14, 0.026);
+        editor.add(title);
+
+        JTextField name = new JTextField();
+        name.setName("editProfileNameField");
+        name.getAccessibleContext().setAccessibleName("Display name");
+        JButton setName = new JButton("Set name");
+        setName.setName("setProfileNameButton");
+        setName.setBackground(new Color(20, 20, 50));
+        styleEditorButton(setName);
+        setName.addActionListener(event -> settingsController.setProfileName(name.getText()));
+        editor.add(editorRow(name, setName));
+
+        JTextField photo = new JTextField();
+        photo.setName("editProfilePhotoField");
+        photo.getAccessibleContext().setAccessibleName("Profile photo path");
+        JButton choose = new JButton("Choose Image");
+        choose.setBackground(new Color(20, 20, 50));
+        styleEditorButton(choose);
+        choose.addActionListener(event -> chooseImage(photo));
+        JButton setPhoto = new JButton("Set Image");
+        setPhoto.setName("setProfilePhotoButton");
+        setPhoto.setBackground(new Color(20, 20, 50));
+        styleEditorButton(setPhoto);
+        setPhoto.addActionListener(event -> settingsController.setProfilePhoto(photo.getText()));
+        editor.add(editorRow(photo, choose, setPhoto));
+
+        JButton delete = new JButton("Delete profile");
+        delete.setName("deleteProfileButton");
+        delete.setBackground(new Color(196, 43, 64));
+        styleEditorButton(delete);
+        delete.addActionListener(event -> confirmProfileDeletion(model.getProfile()));
+        editor.add(delete);
+
+        for (JTextField field : new JTextField[] {name, photo}) {
+            field.setBackground(new Color(50, 50, 50));
+            field.setForeground(Color.WHITE);
+            field.setCaretColor(Color.WHITE);
+            field.setBorder(BorderFactory.createLineBorder(new Color(30, 30, 30),4));
+            ViewUtils.setFont(field, "Figtree Medium", Font.PLAIN, 12, 0.015);
+        }
+
+        setEditorProfile(null, model.getProfile(), name, photo, setName, choose, setPhoto, delete);
+        model.addProfileListener(event -> setEditorProfile((PlayerProfile) event.getOldValue(),
+                (PlayerProfile) event.getNewValue(), name, photo, setName, choose, setPhoto, delete));
+        return editor;
+    }
+
+    private static void styleEditorButton(JButton button) {
+        button.setForeground(Color.WHITE);
+        button.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Color.WHITE, 2),
+                BorderFactory.createEmptyBorder(0, 6, 0, 6)));
+        ViewUtils.setFont(button, "Figtree Black", Font.PLAIN, 12, 0.018);
+    }
+
+    private void confirmProfileDeletion(PlayerProfile profile) {
+        Object[] options = {"Cancel", "Delete profile"};
+        int choice = JOptionPane.showOptionDialog(this,
+                "Permanently delete " + profile.getName() + " and the hands saved in this profile?",
+                "Delete profile", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,
+                null, options, options[0]);
+        if (choice == 1) {
+            settingsController.deleteProfile(profile.getId());
+        }
+    }
+
+    private static JPanel editorRow(JTextField field, JButton... buttons) {
+        JPanel row = new JPanel(new BorderLayout(4, 0));
+        row.setOpaque(false);
+        JPanel actions = new JPanel(new GridLayout(1, 0, 4, 0));
+        actions.setOpaque(false);
+        for (JButton button : buttons) {
+            actions.add(button);
+        }
+        row.add(field, BorderLayout.CENTER);
+        row.add(actions, BorderLayout.EAST);
+        return row;
+    }
+
+    private static void setEditorProfile(PlayerProfile previous, PlayerProfile profile,
+                                         JTextField name, JTextField photo, JButton... buttons) {
+        boolean enabled = profile != null;
+        name.setEnabled(enabled);
+        photo.setEnabled(enabled);
+        boolean switched = previous == null || !enabled || !previous.getId().equals(profile.getId());
+        if (switched || !previous.getName().equals(profile.getName())) {
+            name.setText(enabled ? profile.getName() : "");
+        }
+        if (switched || !previous.getPhoto().equals(profile.getPhoto())) {
+            photo.setText(enabled ? profile.getPhoto() : "");
+        }
+        for (JButton button : buttons) {
+            button.setEnabled(enabled);
+        }
+    }
+
+    private void chooseImage(JTextField field) {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setFileFilter(new FileNameExtensionFilter("Profile images", "png", "jpg", "jpeg", "gif"));
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            field.setText(chooser.getSelectedFile().getAbsolutePath());
+        }
     }
 
     private void showSavedProfiles(JButton button) {

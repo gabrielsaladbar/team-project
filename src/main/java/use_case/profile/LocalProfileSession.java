@@ -9,6 +9,7 @@ public final class LocalProfileSession implements ProfileSelection {
     private final PlayerProfileGateway profiles;
     private final PlayerProfile initial;
     private String selectedId;
+    private boolean needsProfile;
 
     public LocalProfileSession(PlayerProfileGateway profiles, PlayerProfile initial) {
         this.profiles = profiles;
@@ -18,6 +19,9 @@ public final class LocalProfileSession implements ProfileSelection {
     @Override
     public PlayerProfile current() throws IOException {
         if (selectedId == null) {
+            if (needsProfile) {
+                throw new IOException("Create or select a profile in Settings.");
+            }
             return open(initial.getId(), initial.getName(), initial.getPhoto());
         }
         return profiles.loadProfile(selectedId);
@@ -41,6 +45,29 @@ public final class LocalProfileSession implements ProfileSelection {
         PlayerProfile savedProfile = profiles.loadProfile(id);
         selectedId = savedProfile.getId();
         return savedProfile;
+    }
+
+    @Override
+    public PlayerProfile updateCurrent(String name, String photo) throws IOException {
+        if (selectedId == null) {
+            current();
+        }
+        return profiles.updateProfile(selectedId, name, photo);
+    }
+
+    @Override
+    public PlayerProfile deleteCurrent(String expectedId) throws IOException {
+        if (selectedId == null || !selectedId.equals(expectedId)) {
+            throw new IOException("The selected profile has changed.");
+        }
+        PlayerProfile replacement = profiles.listProfiles().stream()
+                .map(ProfilePreview::getProfile)
+                .filter(profile -> !profile.getId().equals(expectedId))
+                .findFirst().orElse(null);
+        profiles.deleteProfile(expectedId);
+        selectedId = replacement == null ? null : replacement.getId();
+        needsProfile = replacement == null;
+        return replacement;
     }
 
     @Override

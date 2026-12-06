@@ -9,5 +9,10 @@ public interface PlayerProfileGateway extends PlayerPreferenceSource {
 
     PlayerProfile loadProfile(String id) throws IOException;
 
+    /** Updates identity fields. A null value keeps the saved field. */
+    PlayerProfile updateProfile(String id, String name, String photo) throws IOException;
+
+    void deleteProfile(String id) throws IOException;
+
     List<ProfilePreview> listProfiles() throws IOException;
 }

@@ -64,9 +64,9 @@ class SettingsProfileTest {
         ImageIO.write(new BufferedImage(4, 2, BufferedImage.TYPE_INT_RGB), "png", photo.toFile());
         SwingUtilities.invokeAndWait(() -> {
             label("Alice");
-            enter("Profile ID", "bob-7");
-            enter("Display name for a new profile", "Bob, Jr.");
-            enter("Photo for a new profile (optional)", photo.toString());
+            enter("profileIdField", "bob-7");
+            enter("profileNameField", "Bob, Jr.");
+            enter("profilePhotoField", photo.toString());
             openButton().doClick(0);
             label("Bob, Jr.");
             label("ID: bob-7");
@@ -85,7 +85,7 @@ class SettingsProfileTest {
                     && value.getText().contains("All time 0/1 (0%) | Last 1 game 0/1 (0%)")
                     && value.getText().contains("Last hand: -80 chips")
                     && value.getText().contains("no recorded gain"));
-            enter("Profile ID", "player-1");
+            enter("profileIdField", "player-1");
             openButton().doClick(0);
             label("Alice");
             label("Chips: 5600");
@@ -127,8 +127,44 @@ class SettingsProfileTest {
         });
     }
 
-    private void enter(String caption, String text) {
-        ((JTextField) label(caption).getLabelFor()).setText(text);
+    @Test
+    void editsCurrentProfileAndKeepsItsSavedBalanceAndHistory() throws Exception {
+        Path photo = directory.resolve("edited.png");
+        ImageIO.write(new BufferedImage(4, 2, BufferedImage.TYPE_INT_RGB), "png", photo.toFile());
+        files.saveResult("player-1", "hand-1", 100L, Outcome.LOSS, 5520);
+        SwingUtilities.invokeAndWait(() -> {
+            controller.refreshStats();
+            enter("editProfileNameField", "Alice Updated");
+            enter("editProfilePhotoField", photo.toString());
+            find(JButton.class, button -> "setProfileNameButton".equals(button.getName())).doClick(0);
+            label("Alice Updated");
+            find(JButton.class, button -> "setProfilePhotoButton".equals(button.getName())).doClick(0);
+            JLabel avatar = find(JLabel.class, value -> value.getIcon() != null);
+            assertTrue(avatar.getIcon().getIconWidth() > avatar.getIcon().getIconHeight());
+            label("Chips: 5520");
+        });
+        PlayerProfile saved = files.loadProfile("player-1");
+        assertEquals("Alice Updated", saved.getName());
+        assertEquals(photo.toString(), saved.getPhoto());
+        assertEquals(5520, saved.getChips());
+        assertEquals(java.util.List.of(Outcome.LOSS), files.findRecentOutcomes("player-1", 10));
+    }
+
+    @Test
+    void deletingCurrentProfileSelectsAnotherAndCanLeaveTheListEmpty() throws Exception {
+        files.openProfile(new PlayerProfile("bob", "Bob", SettingsViewModel.USER_PFP, 5600));
+        SwingUtilities.invokeAndWait(() -> {
+            controller.deleteProfile("player-1");
+            label("ID: bob");
+            controller.deleteProfile("bob");
+            controller.refreshStats();
+            assertFalse(find(JButton.class, button -> "deleteProfileButton".equals(button.getName())).isEnabled());
+        });
+        assertTrue(files.listProfiles().isEmpty());
+    }
+
+    private void enter(String fieldName, String text) {
+        find(JTextField.class, field -> fieldName.equals(field.getName())).setText(text);
     }
 
     private JLabel label(String text) {
@@ -136,7 +172,7 @@ class SettingsProfileTest {
     }
 
     private JButton openButton() {
-        return find(JButton.class, value -> "Open or create profile".equals(value.getText()));
+        return find(JButton.class, value -> "openProfileButton".equals(value.getName()));
     }
 
     private <T extends Component> T find(Class<T> type, Predicate<T> matches) {

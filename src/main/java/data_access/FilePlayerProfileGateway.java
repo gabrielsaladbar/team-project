@@ -76,6 +76,28 @@ public final class FilePlayerProfileGateway implements GameHistoryGateway, Playe
     }
 
     @Override
+    public PlayerProfile updateProfile(String id, String name, String photo) throws IOException {
+        Path file = profileFile(id);
+        return withWriteLock(file, () -> {
+            ProfileData data = read(file, id);
+            PlayerProfile saved = data.profile;
+            PlayerProfile updated = new PlayerProfile(id, name == null ? saved.getName() : name,
+                    photo == null ? saved.getPhoto() : photo, saved.getChips());
+            write(file, updated, data.games);
+            return updated;
+        });
+    }
+
+    @Override
+    public void deleteProfile(String id) throws IOException {
+        Path file = profileFile(id);
+        withWriteLock(file, () -> {
+            Files.deleteIfExists(file);
+            return null;
+        });
+    }
+
+    @Override
     public List<ProfilePreview> listProfiles() throws IOException {
         List<ProfilePreview> previews = new ArrayList<>();
         try (DirectoryStream<Path> files = Files.newDirectoryStream(directory, "profile-*.csv")) {
