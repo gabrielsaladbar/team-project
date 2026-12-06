@@ -90,6 +90,10 @@ _API:_
 
 **Entities:** Card, Suit, Rank, Deck, Player, Game, Stage, HandEvaluator, HandValue, HandCategory, ActionType, BotStrategy, SimpleBotStrategy, BotPersonality, BotDecision.
 
+**Bots:** each bot gets its chance of winning from the Oanor poker odds API, then folds, calls or raises by comparing that chance with the pot odds, raising more with stronger hands (`use_case.bot.OddsBotStrategy`).
+If the API cannot be reached, the bots use a local simulation of 400 random deals instead (`WinChanceEstimator`).
+To use the API, set `OANOR_API_KEY` as an environment variable (in IntelliJ: Run > Edit Configurations > Environment variables).
+
 ## Local player profiles
 
 Open **Settings**, enter a profile ID, and choose **Open or create profile**. For a new ID you can also enter a display name and choose a photo. Reopening the same ID restores its saved details. Starting a game without selecting a profile uses `player-1`.
