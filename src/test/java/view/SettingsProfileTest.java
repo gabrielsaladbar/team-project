@@ -22,6 +22,7 @@ import java.util.function.Predicate;
 import javax.imageio.ImageIO;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
 import use_case.profile.LocalProfileSession;
 import use_case.view_stats.GameHistoryGateway.Outcome;
 import use_case.view_stats.ViewStatsInteractor;
+import view.swing_assets.ViewProfilesPanel;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -97,6 +99,31 @@ class SettingsProfileTest {
             openButton().doClick(0);
             label("Enter a profile ID.");
             label("ID: player-1");
+        });
+    }
+
+    @Test
+    void savedProfileRowShowsPreviewAndSwitchesWithOneClick() throws Exception {
+        files.openProfile(new PlayerProfile("bob", "Bob", SettingsViewModel.USER_PFP, 5600));
+        files.saveResult("bob", "hand-1", 100L, Outcome.LOSS, 5520);
+        var previews = controller.listProfiles();
+        assertEquals(2, previews.size());
+
+        SwingUtilities.invokeAndWait(() -> {
+            ViewProfilesPanel picker = new ViewProfilesPanel(previews,
+                    id -> assertTrue(controller.selectProfile(id)));
+            JScrollPane scroll = (JScrollPane) picker.getComponent(0);
+            Container rows = (Container) scroll.getViewport().getView();
+            JButton bob = (JButton) rows.getComponent(1);
+            assertTrue(bob.getText().contains("Bob"));
+            assertTrue(bob.getText().contains("Chips: 5520"));
+            assertTrue(bob.getText().contains("Hands played: 1"));
+            assertNotNull(bob.getIcon());
+            bob.doClick(0);
+            controller.refreshStats();
+            label("Bob");
+            label("ID: bob");
+            label("Chips: 5520");
         });
     }
 

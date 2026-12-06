@@ -2,6 +2,7 @@ package use_case.profile;
 
 import entity.PlayerProfile;
 import java.io.IOException;
+import java.util.List;
 
 /** Keeps the selected player's identity while reading their latest settled balance from disk. */
 public final class LocalProfileSession implements ProfileSelection {
@@ -28,6 +29,18 @@ public final class LocalProfileSession implements ProfileSelection {
             current();
         }
         return profiles.getPlayerPreferences(selectedId);
+    }
+
+    @Override
+    public List<ProfilePreview> listProfiles() throws IOException {
+        return profiles.listProfiles();
+    }
+
+    @Override
+    public PlayerProfile select(String id) throws IOException {
+        PlayerProfile savedProfile = profiles.loadProfile(id);
+        selectedId = savedProfile.getId();
+        return savedProfile;
     }
 
     @Override

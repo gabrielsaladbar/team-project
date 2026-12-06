@@ -2,6 +2,7 @@ package use_case.profile;
 
 import entity.PlayerProfile;
 import java.io.IOException;
+import java.util.List;
 
 /** Access to the active player and the local profile selected in Settings. */
 public interface ProfileSelection {
@@ -10,6 +11,11 @@ public interface ProfileSelection {
 
     /** Aggregates for the active player, using only settled hands. */
     PlayerPreferences currentPreferences() throws IOException;
+
+    List<ProfilePreview> listProfiles() throws IOException;
+
+    /** Selects an existing profile without creating a new one. */
+    PlayerProfile select(String id) throws IOException;
 
     /**
      * Opens the profile with this ID, using the supplied name and photo only for a new profile.

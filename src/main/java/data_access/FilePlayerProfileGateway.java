@@ -6,6 +6,7 @@ import entity.PlayerDecision;
 import use_case.hand_odds.HandOddsGateway;
 import use_case.view_stats.HandResult;
 import use_case.profile.PlayerProfileGateway;
+import use_case.profile.ProfilePreview;
 import use_case.view_stats.GameHistoryGateway;
 
 import java.io.BufferedWriter;
@@ -15,6 +16,7 @@ import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.DirectoryStream;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -71,6 +73,30 @@ public final class FilePlayerProfileGateway implements GameHistoryGateway, Playe
     @Override
     public PlayerProfile loadProfile(String playerId) throws IOException {
         return read(profileFile(playerId), playerId).profile;
+    }
+
+    @Override
+    public List<ProfilePreview> listProfiles() throws IOException {
+        List<ProfilePreview> previews = new ArrayList<>();
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(directory, "profile-*.csv")) {
+            for (Path file : files) {
+                if (Files.isRegularFile(file) && file.getFileName().toString().matches("profile-[0-9a-f]{64}\\.csv")) {
+                    ProfileData data = read(file, null);
+                    int savedHands = data.games.size();
+                    int olderHands = legacyHistory.findRecentHands(data.profile.getId(),
+                            Integer.MAX_VALUE - savedHands).size();
+                    previews.add(new ProfilePreview(data.profile, savedHands + olderHands));
+                }
+            }
+        } catch (NoSuchFileException missing) {
+            if (Files.notExists(directory)) {
+                return List.of();
+            }
+            throw missing;
+        }
+        previews.sort(Comparator.comparing((ProfilePreview preview) -> preview.getProfile().getName(),
+                String.CASE_INSENSITIVE_ORDER).thenComparing(preview -> preview.getProfile().getId()));
+        return previews;
     }
 
     public void saveResult(String playerId, String gameId, long finishedAtMillis,
@@ -223,7 +249,7 @@ public final class FilePlayerProfileGateway implements GameHistoryGateway, Playe
         }
     }
 
-    private static ProfileData read(Path file, String expectedId) throws IOException {
+    private ProfileData read(Path file, String expectedId) throws IOException {
         List<List<String>> rows = parseCsv(Files.readString(file));
         if (rows.size() < 2 || !(HEADER.equals(rows.get(0)) || HAND_STATS_HEADER.equals(rows.get(0))
                 || OLD_HEADER.equals(rows.get(0)))) {
@@ -232,16 +258,20 @@ public final class FilePlayerProfileGateway implements GameHistoryGateway, Playe
         int columns = rows.get(0).size();
         List<String> profile = rows.get(1);
         if (profile.size() != columns || !"PROFILE".equals(profile.get(0))
-                || !expectedId.equals(profile.get(1)) || !profile.subList(4, 7).equals(List.of("", "", ""))) {
+                || profile.get(1).isBlank() || !profile.subList(4, 7).equals(List.of("", "", ""))) {
             throw new IOException("Invalid player profile row.");
         }
+        String playerId = profile.get(1);
+        if (expectedId == null ? !file.equals(profileFile(playerId)) : !expectedId.equals(playerId)) {
+            throw new IOException("Profile ID does not match its file.");
+        }
         try {
-            ProfileData data = new ProfileData(new PlayerProfile(expectedId, profile.get(2),
+            ProfileData data = new ProfileData(new PlayerProfile(playerId, profile.get(2),
                     profile.get(3), Integer.parseInt(profile.get(7))));
             for (int i = 2; i < rows.size(); i++) {
                 List<String> fields = rows.get(i);
                 if (fields.size() != columns || !"GAME".equals(fields.get(0))
-                        || !expectedId.equals(fields.get(1)) || !fields.get(2).isEmpty()
+                        || !playerId.equals(fields.get(1)) || !fields.get(2).isEmpty()
                         || !fields.get(3).isEmpty() || fields.get(4).isBlank()) {
                     throw new IOException("Invalid game row " + (i + 1));
                 }

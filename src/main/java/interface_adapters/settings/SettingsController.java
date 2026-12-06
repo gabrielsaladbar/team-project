@@ -3,6 +3,8 @@ package interface_adapters.settings;
 import entity.PlayerProfile;
 import interface_adapters.view_stats.ViewStatsController;
 import java.io.IOException;
+import java.util.List;
+import use_case.profile.ProfilePreview;
 import use_case.profile.ProfileSelection;
 
 public class SettingsController {
@@ -59,6 +61,20 @@ public class SettingsController {
             viewModel.setProfileError(e.getMessage());
         } catch (IOException e) {
             viewModel.setProfileError("Couldn't open that profile. Please try again.");
+        }
+    }
+
+    public List<ProfilePreview> listProfiles() throws IOException {
+        return profiles == null ? List.of() : profiles.listProfiles();
+    }
+
+    public boolean selectProfile(String id) {
+        try {
+            display(profiles.select(id));
+            return true;
+        } catch (IOException e) {
+            viewModel.setProfileError("Couldn't open that saved profile. Please try again.");
+            return false;
         }
     }
 

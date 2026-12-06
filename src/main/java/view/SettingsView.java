@@ -3,6 +3,8 @@ package view;
 import entity.PlayerProfile;
 import interface_adapters.settings.SettingsController;
 import interface_adapters.settings.SettingsViewModel;
+import use_case.profile.ProfilePreview;
+import view.swing_assets.ViewProfilesPanel;
 
 import javax.swing.*;
 import java.awt.*;
@@ -10,8 +12,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
-import java.io.File;
-import java.net.URL;
+import java.util.List;
+import java.util.concurrent.ExecutionException;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 public class SettingsView extends JPanel implements ActionListener {
@@ -132,9 +134,57 @@ public class SettingsView extends JPanel implements ActionListener {
         open.addActionListener(event ->
                 settingsController.openProfile(idField.getText(), nameField.getText(), photoField.getText()));
         form.add(open);
+        JButton viewProfiles = new JButton("View Profiles");
+        viewProfiles.addActionListener(event -> showSavedProfiles(viewProfiles));
+        form.add(viewProfiles);
         profileError.setForeground(new Color(255, 175, 175));
         form.add(profileError);
         return form;
+    }
+
+    private void showSavedProfiles(JButton button) {
+        button.setEnabled(false);
+        new SwingWorker<List<ProfilePreview>, Void>() {
+            @Override
+            protected List<ProfilePreview> doInBackground() throws Exception {
+                return settingsController.listProfiles();
+            }
+
+            @Override
+            protected void done() {
+                button.setEnabled(true);
+                try {
+                    List<ProfilePreview> profiles = get();
+                    if (isShowing()) {
+                        openProfilesDialog(profiles);
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException e) {
+                    if (isShowing()) {
+                        JOptionPane.showMessageDialog(SettingsView.this, "Couldn't load saved profiles.",
+                                "View Profiles", JOptionPane.ERROR_MESSAGE);
+                    }
+                }
+            }
+        }.execute();
+    }
+
+    private void openProfilesDialog(List<ProfilePreview> profiles) {
+        JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this),
+                "View Profiles", Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        dialog.setContentPane(new ViewProfilesPanel(profiles, playerId -> {
+            if (settingsController.selectProfile(playerId)) {
+                dialog.dispose();
+            } else {
+                JOptionPane.showMessageDialog(dialog, "Couldn't open that saved profile.",
+                        "View Profiles", JOptionPane.ERROR_MESSAGE);
+            }
+        }));
+        dialog.pack();
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
     }
 
     private static JLabel fieldLabel(String caption, JTextField field) {
@@ -149,34 +199,8 @@ public class SettingsView extends JPanel implements ActionListener {
         playerId.setText(profile == null ? "" : "ID: " + profile.getId());
         chips.setText(profile == null ? "" : "Chips: " + profile.getChips());
         String reference = profile == null ? SettingsViewModel.USER_PFP : profile.getPhoto();
-        ImageIcon photo = loadPhoto(reference);
-        if (photo == null) {
-            photo = loadPhoto(SettingsViewModel.USER_PFP);
-        }
-        if (photo == null) {
-            profilePicture.setIcon(null);
-            return;
-        }
-        int size = profilePicture.getWidth() - 12;
-        double scale = (double) size / Math.max(photo.getIconWidth(), photo.getIconHeight());
-        int width = Math.max(1, (int) (photo.getIconWidth() * scale));
-        int height = Math.max(1, (int) (photo.getIconHeight() * scale));
-        profilePicture.setIcon(new ImageIcon(photo.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH)));
-    }
-
-    private static ImageIcon loadPhoto(String reference) {
-        File file = new File(reference);
-        ImageIcon image;
-        if (file.isFile()) {
-            image = new ImageIcon(file.getPath());
-        } else {
-            URL resource = reference.startsWith("/") ? SettingsView.class.getResource(reference) : null;
-            if (resource == null) {
-                return null;
-            }
-            image = new ImageIcon(resource);
-        }
-        return image.getIconWidth() > 0 && image.getIconHeight() > 0 ? image : null;
+        profilePicture.setIcon(ViewUtils.profileIcon(reference, SettingsViewModel.USER_PFP,
+                profilePicture.getWidth() - 12));
     }
 
     public void setController(SettingsController settingsController) {
