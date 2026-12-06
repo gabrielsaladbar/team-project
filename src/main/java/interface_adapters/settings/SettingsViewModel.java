@@ -7,12 +7,27 @@ import java.beans.PropertyChangeSupport;
 public class SettingsViewModel {
 
     public static final String VIEW_NAME = "settings";
-    public static final String USER_PFP = "/User_PFP_Example.jpg";
-    public static final String USER_NAME = "Sillyguy69420";
+    public static final String USER_PFP = "/Users/Player.png";
+    public static final String USER_NAME = "New Profile";
     private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
     private String statsMessage = "";
     private PlayerProfile profile;
     private String profileError = "";
+    private boolean savedProfilesAvailable;
+
+    public boolean hasSavedProfiles() {
+        return savedProfilesAvailable;
+    }
+
+    public void setSavedProfilesAvailable(boolean available) {
+        boolean previous = savedProfilesAvailable;
+        savedProfilesAvailable = available;
+        changes.firePropertyChange("savedProfilesAvailable", previous, available);
+    }
+
+    public void addSavedProfilesListener(PropertyChangeListener listener) {
+        changes.addPropertyChangeListener("savedProfilesAvailable", listener);
+    }
 
     public void setProfile(PlayerProfile value) {
         PlayerProfile previous = profile;

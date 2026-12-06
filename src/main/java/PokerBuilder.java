@@ -13,7 +13,6 @@ import java.util.concurrent.Executors;
 import java.util.logging.Logger;
 import data_access.FilePlayerProfileGateway;
 import data_access.InMemoryGameDataAccessObject;
-import entity.PlayerProfile;
 import entity.SimpleBotStrategy;
 
 import interface_adapters.game.GameController;
@@ -75,9 +74,7 @@ public class PokerBuilder {
         cardPanel.setLayout(cardLayout);
         profiles = new FilePlayerProfileGateway(profileDirectory, new FileGameHistoryGateway(legacyHistory));
         // The original lobby's starting stack at its default small blind of 10.
-        PlayerProfile initial = new PlayerProfile("player-1", SettingsViewModel.USER_NAME,
-                SettingsViewModel.USER_PFP, 5600);
-        profileSelection = new LocalProfileSession(profiles, initial);
+        profileSelection = new LocalProfileSession(profiles, SettingsViewModel.USER_PFP, 5600);
     }
 
     public PokerBuilder addMainMenuView() {
@@ -90,6 +87,16 @@ public class PokerBuilder {
         MainMenuController mainMenuController = new MainMenuController(mainMenuPresenter);
         mainMenuView.setController(mainMenuController);
 
+        viewManagerModel.addListener(() -> {
+            if (MainMenuViewModel.VIEW_NAME.equals(viewManagerModel.getActiveView())) {
+                try {
+                    mainMenuView.setSavedProfilesAvailable(!profileSelection.listProfiles().isEmpty());
+                } catch (IOException e) {
+                    Logger.getLogger(PokerBuilder.class.getName()).warning("Could not check saved profiles: "
+                            + e.getMessage());
+                }
+            }
+        });
         cardPanel.add(mainMenuView, MainMenuViewModel.VIEW_NAME);
         return this;
     }

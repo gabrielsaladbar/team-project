@@ -7,32 +7,24 @@ import java.util.List;
 /** Keeps the selected player's identity while reading their latest settled balance from disk. */
 public final class LocalProfileSession implements ProfileSelection {
     private final PlayerProfileGateway profiles;
-    private final PlayerProfile initial;
+    private final String defaultPhoto;
+    private final int startingChips;
     private String selectedId;
-    private boolean needsProfile;
 
-    public LocalProfileSession(PlayerProfileGateway profiles, PlayerProfile initial) {
+    public LocalProfileSession(PlayerProfileGateway profiles, String defaultPhoto, int startingChips) {
         this.profiles = profiles;
-        this.initial = initial;
+        this.defaultPhoto = defaultPhoto;
+        this.startingChips = startingChips;
     }
 
     @Override
     public PlayerProfile current() throws IOException {
-        if (selectedId == null) {
-            if (needsProfile) {
-                throw new IOException("Create or select a profile in Settings.");
-            }
-            return open(initial.getId(), initial.getName(), initial.getPhoto());
-        }
-        return profiles.loadProfile(selectedId);
+        return selectedId == null ? null : profiles.loadProfile(selectedId);
     }
 
     @Override
     public PlayerPreferences currentPreferences() throws IOException {
-        if (selectedId == null) {
-            current();
-        }
-        return profiles.getPlayerPreferences(selectedId);
+        return profiles.getPlayerPreferences(requireSelectedId());
     }
 
     @Override
@@ -49,10 +41,14 @@ public final class LocalProfileSession implements ProfileSelection {
 
     @Override
     public PlayerProfile updateCurrent(String name, String photo) throws IOException {
+        return profiles.updateProfile(requireSelectedId(), name, photo);
+    }
+
+    private String requireSelectedId() throws IOException {
         if (selectedId == null) {
-            current();
+            throw new IOException("Create or select a profile in Settings.");
         }
-        return profiles.updateProfile(selectedId, name, photo);
+        return selectedId;
     }
 
     @Override
@@ -66,7 +62,6 @@ public final class LocalProfileSession implements ProfileSelection {
                 .findFirst().orElse(null);
         profiles.deleteProfile(expectedId);
         selectedId = replacement == null ? null : replacement.getId();
-        needsProfile = replacement == null;
         return replacement;
     }
 
@@ -74,11 +69,11 @@ public final class LocalProfileSession implements ProfileSelection {
     public PlayerProfile open(String id, String name, String photo) throws IOException {
         String displayName = (name == null || name.isBlank()) ? id : name.strip();
         String photoReference = (photo == null || photo.isBlank())
-                ? initial.getPhoto()
+                ? defaultPhoto
                 : photo.strip();
 
         PlayerProfile newProfile = new PlayerProfile(
-                id, displayName, photoReference, initial.getChips());
+                id, displayName, photoReference, startingChips);
 
         PlayerProfile savedProfile = profiles.openProfile(newProfile);
         selectedId = savedProfile.getId();

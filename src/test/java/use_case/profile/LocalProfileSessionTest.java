@@ -9,6 +9,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class LocalProfileSessionTest {
     @TempDir
@@ -17,9 +19,7 @@ public class LocalProfileSessionTest {
     @Test
     void openingANewAccountCreatesItsProfileBeforeTheFirstGame() throws IOException {
         FilePlayerProfileGateway storage = new FilePlayerProfileGateway(directory);
-        PlayerProfile defaults = new PlayerProfile(
-                "player-1", "Player", "/User_PFP_Example.jpg", 5600);
-        LocalProfileSession session = new LocalProfileSession(storage, defaults);
+        LocalProfileSession session = new LocalProfileSession(storage, "/User_PFP_Example.jpg", 5600);
 
         session.open("account-101", "Sillyguy101", null);
 
@@ -37,5 +37,20 @@ public class LocalProfileSessionTest {
         assertEquals(1, session.currentPreferences().lastFiveWinRate.count);
         session.open("other", "Other", null);
         assertEquals(0, session.currentPreferences().allTimeWinRate.opportunities);
+    }
+
+    @Test
+    void readingAnUnselectedSessionNeverCreatesAProfile() throws IOException {
+        FilePlayerProfileGateway storage = new FilePlayerProfileGateway(directory);
+        LocalProfileSession session = new LocalProfileSession(storage, "/User_PFP_Example.jpg", 5600);
+
+        assertNull(session.current());
+        assertThrows(IOException.class, session::currentPreferences);
+        assertEquals(0, storage.listProfiles().size());
+
+        storage.openProfile(new PlayerProfile("existing", "Existing", "/User_PFP_Example.jpg", 5600));
+        assertNull(session.current());
+        assertEquals(1, storage.listProfiles().size());
+        assertEquals("existing", session.select("existing").getId());
     }
 }

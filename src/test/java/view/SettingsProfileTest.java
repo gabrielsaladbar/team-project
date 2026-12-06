@@ -32,6 +32,7 @@ import use_case.profile.LocalProfileSession;
 import use_case.view_stats.GameHistoryGateway.Outcome;
 import use_case.view_stats.ViewStatsInteractor;
 import view.swing_assets.ViewProfilesPanel;
+import view.swing_assets.NoProfilePanel;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -44,8 +45,8 @@ class SettingsProfileTest {
     @BeforeEach
     void openSettings() throws Exception {
         files = new FilePlayerProfileGateway(directory);
-        LocalProfileSession profiles = new LocalProfileSession(files,
-                new PlayerProfile("player-1", "Alice", SettingsViewModel.USER_PFP, 5600));
+        LocalProfileSession profiles = new LocalProfileSession(files, SettingsViewModel.USER_PFP, 5600);
+        profiles.open("player-1", "Alice", null);
         SwingUtilities.invokeAndWait(() -> {
             SettingsViewModel model = new SettingsViewModel();
             ViewStatsPresenter stats = new ViewStatsPresenter(model::setStatsMessage);
@@ -161,6 +162,22 @@ class SettingsProfileTest {
             assertFalse(find(JButton.class, button -> "deleteProfileButton".equals(button.getName())).isEnabled());
         });
         assertTrue(files.listProfiles().isEmpty());
+    }
+
+    @Test
+    void showsTheEmptyStateThenSelectsTheOnlySavedProfile() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            controller.deleteProfile("player-1");
+            assertTrue(label("No profiles to display").getParent().isVisible());
+            assertFalse(label("Alice").isVisible());
+        });
+        files.openProfile(new PlayerProfile("bob", "Bob", SettingsViewModel.USER_PFP, 5600));
+        SwingUtilities.invokeAndWait(() -> {
+            controller.refreshStats();
+            assertTrue(label("ID: bob").isVisible());
+            assertFalse(find(NoProfilePanel.class, panel -> true).isVisible());
+        });
+        assertEquals(1, files.listProfiles().size());
     }
 
     private void enter(String fieldName, String text) {

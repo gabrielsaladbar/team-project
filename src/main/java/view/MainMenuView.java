@@ -16,6 +16,7 @@ public class MainMenuView extends JPanel implements ActionListener {
     public final JButton playButton;
     public final JButton settingsButton;
     public final JButton exitButton;
+    private final JLabel createProfileHint;
 
 
     public MainMenuView(MainMenuViewModel mainMenuViewModel) {
@@ -47,6 +48,14 @@ public class MainMenuView extends JPanel implements ActionListener {
         settingsButton.addActionListener(this);
         settingsButton.setBorder(BorderFactory.createLineBorder(Color.white, 2));
 
+        createProfileHint = new JLabel(
+                "<html><div align='center'>&uarr;<br>Create a profile to start playing</div></html>",
+                SwingConstants.CENTER);
+        createProfileHint.setForeground(new Color(171, 221, 255));
+        ViewUtils.setFont(createProfileHint, "Figtree SemiBold", Font.PLAIN, 14, 0.021);
+        ViewUtils.setRelativeBounds(createProfileHint, 0.35, 0.61, 0.30, 0.10);
+        createProfileHint.setVisible(false);
+
         exitButton = new JButton(MainMenuViewModel.EXIT_LABEL);
         ViewUtils.setRelativeBounds(exitButton, 0.595, 0.5, 0.15, 0.1);
         ViewUtils.setFont(exitButton, "Figtree Black", Font.BOLD, 28, 0.04);
@@ -63,7 +72,16 @@ public class MainMenuView extends JPanel implements ActionListener {
         this.add(titleLabel);
         this.add(settingsButton);
         this.add(exitButton);
+        this.add(createProfileHint);
 
+    }
+
+    public void setSavedProfilesAvailable(boolean available) {
+        playButton.setEnabled(available);
+        playButton.setBackground(available ? new Color(9, 150, 14) : new Color(48, 48, 52));
+        playButton.setBorder(BorderFactory.createLineBorder(
+                available ? Color.WHITE : new Color(96, 96, 102), 2));
+        createProfileHint.setVisible(!available);
     }
 
     @Override

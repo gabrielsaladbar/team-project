@@ -4,6 +4,7 @@ import entity.PlayerProfile;
 import interface_adapters.settings.SettingsController;
 import interface_adapters.settings.SettingsViewModel;
 import use_case.profile.ProfilePreview;
+import view.swing_assets.NoProfilePanel;
 import view.swing_assets.ViewProfilesPanel;
 
 import javax.swing.*;
@@ -49,10 +50,13 @@ public class SettingsView extends JPanel implements ActionListener {
         settingsPanel.add(createProfileForm());
         settingsPanel.add(createProfileEditor(settingsViewModel));
 
-        JPanel statsPanel = new JPanel();
+        JPanel statsPanel = new JPanel(new GridBagLayout());
         ViewUtils.setRelativeBounds(statsPanel, 0, 0, 0.65, 1);
         statsPanel.setBackground(new Color(5, 5, 10));
-
+        NoProfilePanel noProfile = new NoProfilePanel(settingsViewModel.hasSavedProfiles());
+        statsPanel.add(noProfile);
+        settingsViewModel.addSavedProfilesListener(event ->
+                noProfile.setProfilesAvailable((boolean) event.getNewValue()));
 
         JLabel statsSummary = new JLabel();
         ViewUtils.setFont(statsSummary, "Figtree SemiBold", Font.PLAIN, 16, 0.025);
@@ -62,6 +66,8 @@ public class SettingsView extends JPanel implements ActionListener {
             String text = (String) event.getNewValue();
             text = text.replace(" | Last 5:", "\nLast 5:");
             statsSummary.setText(text.contains("\n") ? "<html>" + text.replace("\n", "<br>") + "</html>" : text);
+            statsSummary.setVisible(!text.isEmpty());
+            noProfile.setVisible(text.isEmpty() && settingsViewModel.getProfile() == null);
         });
 
         returnButton = new JButton("<- Return");
@@ -88,7 +94,14 @@ public class SettingsView extends JPanel implements ActionListener {
             add(label);
         }
         showProfile(settingsViewModel.getProfile());
-        settingsViewModel.addProfileListener(event -> showProfile((PlayerProfile) event.getNewValue()));
+        statsSummary.setVisible(settingsViewModel.getProfile() != null);
+        noProfile.setVisible(settingsViewModel.getProfile() == null);
+        settingsViewModel.addProfileListener(event -> {
+            PlayerProfile profile = (PlayerProfile) event.getNewValue();
+            showProfile(profile);
+            statsSummary.setVisible(profile != null);
+            noProfile.setVisible(profile == null);
+        });
         settingsViewModel.addProfileErrorListener(event -> profileError.setText((String) event.getNewValue()));
         this.add(username);
         this.add(returnButton);
@@ -108,7 +121,7 @@ public class SettingsView extends JPanel implements ActionListener {
     }
 
     private JPanel createProfileForm() {
-        JTextField idField = new JTextField();
+        JTextField idField = new JTextField();  
         idField.setName("profileIdField");
         idField.setBackground(new Color(50, 50, 50));
         idField.setBorder(BorderFactory.createLineBorder(new Color(30, 30, 30),4));
@@ -345,11 +358,17 @@ public class SettingsView extends JPanel implements ActionListener {
     }
 
     private void showProfile(PlayerProfile profile) {
-        username.setText(profile == null ? SettingsViewModel.USER_NAME : profile.getName());
-        playerId.setText(profile == null ? "" : "ID: " + profile.getId());
-        chips.setText(profile == null ? "" : "Chips: " + profile.getChips());
-        String reference = profile == null ? SettingsViewModel.USER_PFP : profile.getPhoto();
-        profilePicture.setIcon(ViewUtils.profileIcon(reference, SettingsViewModel.USER_PFP,
+        username.setVisible(profile != null);
+        playerId.setVisible(profile != null);
+        chips.setVisible(profile != null);
+        profilePicture.setVisible(profile != null);
+        if (profile == null) {
+            return;
+        }
+        username.setText(profile.getName());
+        playerId.setText("ID: " + profile.getId());
+        chips.setText("Chips: " + profile.getChips());
+        profilePicture.setIcon(ViewUtils.profileIcon(profile.getPhoto(), SettingsViewModel.USER_PFP,
                 profilePicture.getWidth() - 12));
     }
 

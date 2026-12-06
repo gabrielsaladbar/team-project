@@ -39,7 +39,17 @@ public class SettingsController {
             return;
         }
         try {
-            display(profiles.current());
+            PlayerProfile profile = profiles.current();
+            if (profile == null) {
+                List<ProfilePreview> saved = profiles.listProfiles();
+                viewModel.setSavedProfilesAvailable(!saved.isEmpty());
+                if (saved.size() == 1) {
+                    profile = profiles.select(saved.get(0).getProfile().getId());
+                }
+            }
+            if (profile != null) {
+                display(profile);
+            }
         } catch (IOException e) {
             viewModel.setProfileError("Couldn't open the current profile. Create or select one in Settings.");
         }
@@ -106,6 +116,7 @@ public class SettingsController {
         try {
             PlayerProfile replacement = profiles.deleteCurrent(expectedId);
             if (replacement == null) {
+                viewModel.setSavedProfilesAvailable(false);
                 viewModel.setProfile(null);
                 viewModel.setStatsMessage("");
                 viewModel.setProfileError("Create or select a profile in Settings.");

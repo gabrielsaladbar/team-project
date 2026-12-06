@@ -6,7 +6,7 @@ import java.util.List;
 
 /** Access to the active player and the local profile selected in Settings. */
 public interface ProfileSelection {
-    /** Returns the current profile with its latest saved chip balance. */
+    /** Returns the current profile with its latest saved chip balance, or null before selection. */
     PlayerProfile current() throws IOException;
 
     /** Aggregates for the active player, using only settled hands. */
