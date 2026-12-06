@@ -109,6 +109,7 @@ public class HandManager {
             game.addToLog(name + " calls " + amount + allInText(player));
             game.setPlayersLeftToAct(game.getPlayersLeftToAct() - 1);
         } else {
+            game.recordRaiseTo(raiseTo);
             player.bet(raiseTo - player.getCurrentBet());
             game.setCurrentHighestBet(raiseTo);
             game.addToLog(name + " raises to " + raiseTo + allInText(player));
@@ -159,6 +160,7 @@ public class HandManager {
      * @param seatBeforeFirst the seat just before the player who should act first
      */
     public void startBettingRound(Game game, int seatBeforeFirst) {
+        game.resetStreetAggression();
         game.setCurrentPlayerIndex(nextPlayerAbleToAct(game, seatBeforeFirst));
         game.setPlayersLeftToAct(countPlayersAbleToAct(game));
     }

@@ -288,13 +288,13 @@ public class PlayerChoicePanel extends JPanel {
             reraiseButton.setVisible(true);
             foldButton.setVisible(true);
             this.setVisible(true);
-        } else if ("handOver".equals(state)) {
+        } else if ("handOver".equals(state) || "startFailed".equals(state)) {
             checkButton.setVisible(false);
             raiseButton.setVisible(false);
             callButton.setVisible(false);
             reraiseButton.setVisible(false);
             foldButton.setVisible(false);
-            nextHandButton.setVisible(true);
+            nextHandButton.setVisible("handOver".equals(state));
             exitToMainMenuButton.setVisible(true);
             this.setVisible(true);
         } else {

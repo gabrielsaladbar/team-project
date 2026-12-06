@@ -12,7 +12,14 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 import data_access.FileGameHistoryGateway;
+import data_access.OanorHandOddsGateway;
+import java.io.IOException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.logging.Logger;
+import data_access.FilePlayerProfileGateway;
 import data_access.InMemoryGameDataAccessObject;
+import entity.PlayerProfile;
 import entity.SimpleBotStrategy;
 
 import interface_adapters.game.GameController;
@@ -31,6 +38,8 @@ import interface_adapters.settings.SettingsViewModel;
 import interface_adapters.view_stats.ViewStatsController;
 import interface_adapters.view_stats.ViewStatsPresenter;
 import view.*;
+import use_case.ProfileGameSession;
+import use_case.profile.LocalProfileSession;
 import use_case.player_action.PlayerActionInteractor;
 import use_case.start_hand.StartHandInteractor;
 import use_case.view_stats.ViewStatsInteractor;
@@ -56,9 +65,28 @@ public class PokerBuilder {
     private final List<String> availableNames = loadNames();
     private final SettingsViewModel settingsViewModel = new SettingsViewModel(availableNames.isEmpty()
             ? "Player" : availableNames.get(ThreadLocalRandom.current().nextInt(availableNames.size())));
+    private final FilePlayerProfileGateway profiles;
+    private final OanorHandOddsGateway decisionOdds = new OanorHandOddsGateway();
+    private final ExecutorService oddsWorker = Executors.newSingleThreadExecutor(task -> {
+        Thread worker = new Thread(task, "profile-decision-odds");
+        worker.setDaemon(true);
+        return worker;
+    });
+    private final LocalProfileSession profileSelection;
 
 
-    public PokerBuilder() {cardPanel.setLayout(cardLayout);}
+    public PokerBuilder() {
+        this(Path.of(System.getProperty("user.home"), "poker-stats", "profiles"), Path.of("game-history.csv"));
+    }
+
+    PokerBuilder(Path profileDirectory, Path legacyHistory) {
+        cardPanel.setLayout(cardLayout);
+        profiles = new FilePlayerProfileGateway(profileDirectory, new FileGameHistoryGateway(legacyHistory));
+        // The original lobby's starting stack at its default small blind of 10.
+        PlayerProfile initial = new PlayerProfile("player-1", settingsViewModel.getUserName(),
+                SettingsViewModel.USER_PFP, 5600);
+        profileSelection = new LocalProfileSession(profiles, initial);
+    }
 
     private static List<String> loadNames() {
         try (InputStream resource = PokerBuilder.class.getResourceAsStream("/names.txt")) {
@@ -114,16 +142,34 @@ public class PokerBuilder {
                 gamePresenter, botStrategy, new Random());
         PlayerActionInteractor playerActionInteractor = new PlayerActionInteractor(gameDataAccess,
                 gamePresenter, botStrategy);
-        GameController gameController = new GameController(startHandInteractor,
-                playerActionInteractor, gameViewModel);
+        ProfileGameSession session = new ProfileGameSession(gameDataAccess, startHandInteractor,
+                playerActionInteractor, profileSelection::current, (id, hand, time, result, chips) -> {
+                    profiles.saveResult(id, hand, time, result, chips);
+                    if (decisionOdds.isConfigured() && !result.getDecisions().isEmpty()) {
+                        oddsWorker.execute(() -> labelHand(id, hand));
+                    }
+                }, gamePresenter::prepareFailView);
+        GameController gameController = new GameController(session, session, gameViewModel);
         gameView.setController(gameController);
         gameView.playerChoice.setController(gameController);
         gameView.playerChoice.setExitToMenuAction(() -> {
-            viewManagerModel.setActiveView(MainMenuViewModel.VIEW_NAME);
-            viewManagerModel.notifyViewChanged();
+            if (session.retryPendingSave()) {
+                viewManagerModel.setActiveView(MainMenuViewModel.VIEW_NAME);
+                viewManagerModel.notifyViewChanged();
+            }
         });
         cardPanel.add(gameView, GameViewModel.VIEW_NAME);
         return this;
+    }
+
+    private void labelHand(String id, String hand) {
+        try {
+            profiles.fillMissingOdds(id, hand, decisionOdds);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } catch (IOException unavailable) {
+            Logger.getLogger(PokerBuilder.class.getName()).warning("Decision odds pending: " + unavailable.getMessage());
+        }
     }
 
     public PokerBuilder addSettingsView() {
@@ -131,12 +177,11 @@ public class PokerBuilder {
 
         SettingsPresenter settingsPresenter = new SettingsPresenter(viewManagerModel,
                 settingsViewModel, mainMenuViewModel);
-        FileGameHistoryGateway history = new FileGameHistoryGateway(Path.of("game-history.csv"));
         ViewStatsPresenter statsPresenter = new ViewStatsPresenter(settingsViewModel::setStatsMessage);
         ViewStatsController statsController = new ViewStatsController(
-                new ViewStatsInteractor(history, statsPresenter));
+                new ViewStatsInteractor(profiles, statsPresenter));
         SettingsController settingsController = new SettingsController(
-                settingsPresenter, statsController, "player-1");
+                settingsPresenter, statsController, settingsViewModel, profileSelection);
         settingsView.setController(settingsController);
 
         cardPanel.add(settingsView, SettingsViewModel.VIEW_NAME);

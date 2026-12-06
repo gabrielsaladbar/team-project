@@ -17,7 +17,8 @@ public final class ViewUtils {
 
     // runs when class is first loaded
     static {
-        Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
+        Dimension screenSize = GraphicsEnvironment.isHeadless()
+                ? new Dimension(1280, 720) : Toolkit.getDefaultToolkit().getScreenSize();
         screenWidth = screenSize.width;
         screenHeight = screenSize.height;
 

@@ -10,6 +10,7 @@ public class StartHandInputData {
     private final String humanName;
     private final int numberOfBots;
     private final int startingChips;
+    private final int humanStartingChips;
     private final int smallBlind;
     private final int bigBlind;
 
@@ -24,10 +25,17 @@ public class StartHandInputData {
      */
     public StartHandInputData(String humanName, int numberOfBots, int startingChips,
                               int smallBlind, int bigBlind) {
+        this(humanName, numberOfBots, startingChips, smallBlind, bigBlind, startingChips);
+    }
+
+    /** Starts the human with their saved balance and the bots with the lobby stack. */
+    public StartHandInputData(String humanName, int numberOfBots, int startingChips,
+                              int smallBlind, int bigBlind, int humanStartingChips) {
         this.nextHand = false;
         this.humanName = humanName;
         this.numberOfBots = numberOfBots;
         this.startingChips = startingChips;
+        this.humanStartingChips = humanStartingChips;
         this.smallBlind = smallBlind;
         this.bigBlind = bigBlind;
     }
@@ -37,6 +45,7 @@ public class StartHandInputData {
         this.humanName = "";
         this.numberOfBots = 0;
         this.startingChips = 0;
+        this.humanStartingChips = 0;
         this.smallBlind = 0;
         this.bigBlind = 0;
     }
@@ -64,6 +73,10 @@ public class StartHandInputData {
 
     public int getStartingChips() {
         return startingChips;
+    }
+
+    public int getHumanStartingChips() {
+        return humanStartingChips;
     }
 
     public int getSmallBlind() {

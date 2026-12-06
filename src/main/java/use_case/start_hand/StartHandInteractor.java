@@ -92,6 +92,9 @@ public class StartHandInteractor implements StartHandInputBoundary {
         if (inputData.getStartingChips() < inputData.getBigBlind()) {
             return "Starting chips must be at least the big blind.";
         }
+        if (inputData.getHumanStartingChips() < inputData.getBigBlind()) {
+            return "Your chip balance is below the big blind.";
+        }
         return null;
     }
 
@@ -123,12 +126,17 @@ public class StartHandInteractor implements StartHandInputBoundary {
     private Game createGame(StartHandInputData inputData) {
         List<Player> players = new ArrayList<>();
         int chips = inputData.getStartingChips();
-        players.add(new Player(inputData.getHumanName().trim(), chips, false));
+        String humanName = inputData.getHumanName().trim();
+        players.add(new Player(humanName, inputData.getHumanStartingChips(), false));
 
         BotPersonality[] personalities = BotPersonality.values();
         for (int i = 1; i <= inputData.getNumberOfBots(); i++) {
             BotPersonality personality = personalities[random.nextInt(personalities.length)];
-            players.add(new Player("Bot " + i, chips, personality));
+            String botName = "Bot " + i;
+            if (botName.equals(humanName)) {
+                botName = "Computer " + i;
+            }
+            players.add(new Player(botName, chips, personality));
         }
         return new Game(players, inputData.getSmallBlind(), inputData.getBigBlind());
     }
@@ -166,7 +174,7 @@ public class StartHandInteractor implements StartHandInputBoundary {
         }
         game.clearCommunityCards();
         game.clearPot();
-        game.clearHandResult();
+        game.beginHand();
 
         Deck deck = new Deck(random);
         deck.shuffle();

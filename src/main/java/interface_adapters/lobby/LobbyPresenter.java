@@ -37,7 +37,7 @@ public class LobbyPresenter {
     public void switchToGameView(int num_players) {
         viewManagerModel.setActiveView(GameViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
-        String playerName = settingsViewModel.getUserName();
+        String playerName = settingsViewModel.getPlayerName();
         List<String> names = new ArrayList<>(availableNames);
         names.remove(playerName);
         Collections.shuffle(names);

@@ -63,6 +63,7 @@ public class PlayerActionInteractor implements PlayerActionInputBoundary {
             return;
         }
 
+        game.recordHumanDecision(inputData.getActionType(), inputData.getRaiseAmount());
         handManager.takeTurn(game, inputData.getActionType(), inputData.getRaiseAmount());
         List<BotTurn> botTurns = handManager.captureBotTurns(game);
         gameDataAccess.save(game);

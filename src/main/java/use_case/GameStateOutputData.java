@@ -1,5 +1,7 @@
 package use_case;
 
+import use_case.view_stats.GameHistoryGateway.Outcome;
+
 import entity.ActionType;
 import entity.Card;
 import entity.Game;
@@ -123,15 +125,14 @@ public class GameStateOutputData {
         }
         amountWon = game.getAmountWon();
 
-        if (!handOver) {
-            humanResult = "";
-        } else if (!winners.contains(human)) {
-            humanResult = "LOSS";
-        } else if (winners.size() > 1) {
-            humanResult = "TIE";
-        } else {
-            humanResult = "WIN";
+        humanResult = handOver ? humanOutcome(human, winners).name() : "";
+    }
+
+    static Outcome humanOutcome(Player human, List<Player> winners) {
+        if (!winners.contains(human)) {
+            return Outcome.LOSS;
         }
+        return winners.size() == 1 ? Outcome.WIN : Outcome.TIE;
     }
 
     private String cardsToString(List<Card> cards) {
