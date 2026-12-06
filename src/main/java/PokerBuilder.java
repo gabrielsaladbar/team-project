@@ -160,7 +160,8 @@ public class PokerBuilder {
 
         SettingsPresenter settingsPresenter = new SettingsPresenter(viewManagerModel,
                 settingsViewModel, mainMenuViewModel);
-        ViewStatsPresenter statsPresenter = new ViewStatsPresenter(settingsViewModel::setStatsMessage);
+        ViewStatsPresenter statsPresenter = new ViewStatsPresenter(
+                settingsViewModel::setStatsMessage, settingsViewModel::setRecentHands);
         ViewStatsController statsController = new ViewStatsController(
                 new ViewStatsInteractor(profiles, statsPresenter));
         SettingsController settingsController = new SettingsController(

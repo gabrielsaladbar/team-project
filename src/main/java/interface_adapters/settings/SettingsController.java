@@ -119,6 +119,7 @@ public class SettingsController {
                 viewModel.setSavedProfilesAvailable(false);
                 viewModel.setProfile(null);
                 viewModel.setStatsMessage("");
+                viewModel.setRecentHands(List.of());
                 viewModel.setProfileError("Create or select a profile in Settings.");
             } else {
                 display(replacement);

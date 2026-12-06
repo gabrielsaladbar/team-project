@@ -22,7 +22,7 @@ public class ViewStatsInteractor implements ViewStatsInputBoundary {
             int lastFive = Math.min(5, hands.size());
             presenter.presentStats(countWins(hands), hands.size(), countWins(recent), recent.size(),
                     countWins(hands.subList(0, lastFive)), lastFive,
-                    hands.isEmpty() ? null : hands.get(0), biggestGain(hands), biggestGain(recent));
+                    hands.isEmpty() ? null : hands.get(0), biggestGain(hands), biggestGain(recent), hands);
         } catch (IOException exception) {
             presenter.presentHistoryUnavailable();
         }

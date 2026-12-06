@@ -23,6 +23,7 @@ import javax.imageio.ImageIO;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JScrollPane;
+import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,7 +50,7 @@ class SettingsProfileTest {
         profiles.open("player-1", "Alice", null);
         SwingUtilities.invokeAndWait(() -> {
             SettingsViewModel model = new SettingsViewModel();
-            ViewStatsPresenter stats = new ViewStatsPresenter(model::setStatsMessage);
+            ViewStatsPresenter stats = new ViewStatsPresenter(model::setStatsMessage, model::setRecentHands);
             controller = new SettingsController(
                     new SettingsPresenter(new ViewManagerModel(), model, new MainMenuViewModel()),
                     new ViewStatsController(new ViewStatsInteractor(files, stats)), model, profiles);
@@ -83,9 +84,12 @@ class SettingsProfileTest {
             controller.refreshStats();
             label("Chips: 5520");
             find(JLabel.class, value -> value.getText() != null
-                    && value.getText().contains("All time 0/1 (0%) | Last 1 game 0/1 (0%)")
-                    && value.getText().contains("Last hand: -80 chips")
+                    && value.getText().contains("0% (0 of 1 hand won)")
+                    && value.getText().contains("-80 chips")
                     && value.getText().contains("no recorded gain"));
+            JTable history = find(JTable.class, table -> table.getRowCount() == 1);
+            assertEquals("Last hand", history.getValueAt(0, 0));
+            assertEquals("-80", history.getValueAt(0, 2));
             enter("profileIdField", "player-1");
             openButton().doClick(0);
             label("Alice");

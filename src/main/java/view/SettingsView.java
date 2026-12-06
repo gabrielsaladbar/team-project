@@ -5,6 +5,7 @@ import interface_adapters.settings.SettingsController;
 import interface_adapters.settings.SettingsViewModel;
 import use_case.profile.ProfilePreview;
 import view.swing_assets.NoProfilePanel;
+import view.swing_assets.RecentHandsTable;
 import view.swing_assets.ViewProfilesPanel;
 
 import javax.swing.*;
@@ -60,12 +61,27 @@ public class SettingsView extends JPanel implements ActionListener {
 
         JLabel statsSummary = new JLabel();
         ViewUtils.setFont(statsSummary, "Figtree SemiBold", Font.PLAIN, 16, 0.025);
-        ViewUtils.setRelativeBounds(statsSummary, 0.05, 0.37, 0.59, 0.31);
+        ViewUtils.setRelativeBounds(statsSummary, 0.04, 0.35, 0.55, 0.36);
         statsSummary.setForeground(new Color(171, 221, 255));
+        statsSummary.setVerticalAlignment(SwingConstants.TOP);
+        statsSummary.setOpaque(true);
+        statsSummary.setBackground(new Color(24, 24, 28));
+        statsSummary.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(62, 70, 86)),
+                BorderFactory.createEmptyBorder(14, 18, 14, 18)));
+        RecentHandsTable recentHands = new RecentHandsTable();
+        recentHands.setVisible(false);
+        settingsViewModel.addRecentHandsListener(event -> {
+            recentHands.setHands(settingsViewModel.getRecentHands());
+            recentHands.setVisible(!settingsViewModel.getRecentHands().isEmpty());
+        });
         settingsViewModel.addStatsListener(event -> {
             String text = (String) event.getNewValue();
-            text = text.replace(" | Last 5:", "\nLast 5:");
-            statsSummary.setText(text.contains("\n") ? "<html>" + text.replace("\n", "<br>") + "</html>" : text);
+            statsSummary.setText(formatStats(text));
+            statsSummary.setSize(statsSummary.getWidth(), statsSummary.getPreferredSize().height);
+            int tableTop = statsSummary.getY() + statsSummary.getHeight() + 10;
+            recentHands.setBounds(statsSummary.getX(), tableTop, statsSummary.getWidth(),
+                    Math.max(0, (int) (ViewUtils.getScreenHeight() * 0.86) - tableTop));
             statsSummary.setVisible(!text.isEmpty());
             noProfile.setVisible(text.isEmpty() && settingsViewModel.getProfile() == null);
         });
@@ -83,15 +99,18 @@ public class SettingsView extends JPanel implements ActionListener {
         profilePicture.setHorizontalAlignment(SwingConstants.CENTER);
         profilePicture.setBorder(BorderFactory.createLineBorder(Color.white, 6));
 
-        ViewUtils.setFont(username, "Figtree SemiBold", Font.PLAIN, 24, 0.045);
-        ViewUtils.setRelativeBounds(username, 0.19, 0.15, 0.45, 0.075);
+        JPanel profileDetails = new JPanel(new GridLayout(3, 1));
+        profileDetails.setOpaque(false);
+        int detailsX = profilePicture.getX() + profilePicture.getWidth() + 16;
+        profileDetails.setBounds(detailsX, profilePicture.getY(),
+                (int) (ViewUtils.getScreenWidth() * 0.59) - detailsX, profilePicture.getHeight());
+        ViewUtils.setFont(username, "Figtree SemiBold", Font.PLAIN, 20, 0.037);
         username.setForeground(new Color(171, 221, 255));
-        ViewUtils.setRelativeBounds(playerId, 0.19, 0.23, 0.45, 0.06);
-        ViewUtils.setRelativeBounds(chips, 0.19, 0.29, 0.45, 0.06);
+        profileDetails.add(username);
         for (JLabel label : new JLabel[] {playerId, chips}) {
-            ViewUtils.setFont(label, "Figtree SemiBold", Font.PLAIN, 16, 0.028);
+            ViewUtils.setFont(label, "Figtree SemiBold", Font.PLAIN, 14, 0.023);
             label.setForeground(Color.WHITE);
-            add(label);
+            profileDetails.add(label);
         }
         showProfile(settingsViewModel.getProfile());
         statsSummary.setVisible(settingsViewModel.getProfile() != null);
@@ -103,10 +122,11 @@ public class SettingsView extends JPanel implements ActionListener {
             noProfile.setVisible(profile == null);
         });
         settingsViewModel.addProfileErrorListener(event -> profileError.setText((String) event.getNewValue()));
-        this.add(username);
+        this.add(profileDetails);
         this.add(returnButton);
 
         this.add(statsSummary);
+        this.add(recentHands);
         this.add(profilePicture);
         this.add(statsTitle);
         this.add(settingsPanel);
@@ -118,6 +138,26 @@ public class SettingsView extends JPanel implements ActionListener {
                 settingsController.refreshStats();
             }
         });
+    }
+
+    private static String formatStats(String text) {
+        if (!text.contains(": ")) {
+            return text;
+        }
+        StringBuilder html = new StringBuilder("<html>");
+        String separator = "";
+        for (String line : text.split("\n")) {
+            html.append(separator);
+            int delimiter = line.indexOf(": ");
+            if (delimiter >= 0) {
+                html.append("<b><font color='#ffffff'>").append(line, 0, delimiter + 1)
+                        .append("</font></b> ").append(line.substring(delimiter + 2));
+            } else {
+                html.append(line);
+            }
+            separator = "<br>";
+        }
+        return html.append("</html>").toString();
     }
 
     private JPanel createProfileForm() {

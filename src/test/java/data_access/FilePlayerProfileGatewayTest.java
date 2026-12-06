@@ -234,8 +234,8 @@ class FilePlayerProfileGatewayTest {
         new ViewStatsInteractor(gateway, new ViewStatsPresenter(messages::add)).execute("alice");
         String display = messages.get(0);
         assertTrue(display.contains("Last hand: -10 chips"));
-        assertTrue(display.contains("Biggest recorded gain (all time): +400 chips (flush)"));
-        assertTrue(display.contains("Biggest recorded gain (last 10): +60 chips (three of a kind)"));
+        assertTrue(display.contains("Best hand gain: +400 chips (flush)"));
+        assertTrue(display.contains("Best gain (last 10 hands): +60 chips (three of a kind)"));
     }
 
     @Test

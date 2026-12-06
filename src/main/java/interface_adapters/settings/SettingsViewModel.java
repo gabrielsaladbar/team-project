@@ -3,6 +3,8 @@ package interface_adapters.settings;
 import entity.PlayerProfile;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
+import java.util.List;
+import use_case.view_stats.HandResult;
 
 public class SettingsViewModel {
 
@@ -11,6 +13,7 @@ public class SettingsViewModel {
     public static final String USER_NAME = "New Profile";
     private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
     private String statsMessage = "";
+    private List<HandResult> recentHands = List.of();
     private PlayerProfile profile;
     private String profileError = "";
     private boolean savedProfilesAvailable;
@@ -66,5 +69,19 @@ public class SettingsViewModel {
 
     public void addStatsListener(PropertyChangeListener listener) {
         changes.addPropertyChangeListener("statsMessage", listener);
+    }
+
+    public List<HandResult> getRecentHands() {
+        return recentHands;
+    }
+
+    public void setRecentHands(List<HandResult> hands) {
+        List<HandResult> previous = recentHands;
+        recentHands = List.copyOf(hands);
+        changes.firePropertyChange("recentHands", previous, recentHands);
+    }
+
+    public void addRecentHandsListener(PropertyChangeListener listener) {
+        changes.addPropertyChangeListener("recentHands", listener);
     }
 }
