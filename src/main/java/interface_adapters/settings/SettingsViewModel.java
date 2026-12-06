@@ -8,7 +8,7 @@ public class SettingsViewModel {
 
     public static final String VIEW_NAME = "settings";
     public static final String USER_PFP = "/User_PFP_Example.jpg";
-    public static final String USER_NAME = "Sillyguy69420";
+    private final String userName;
     private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
     private String statsMessage = "";
     private PlayerProfile profile;
@@ -32,7 +32,7 @@ public class SettingsViewModel {
     }
 
     public String getPlayerName() {
-        return profile == null ? USER_NAME : profile.getName();
+        return profile == null ? userName : profile.getName();
     }
 
     public void addProfileListener(PropertyChangeListener listener) {
@@ -41,6 +41,18 @@ public class SettingsViewModel {
 
     public void addProfileErrorListener(PropertyChangeListener listener) {
         changes.addPropertyChangeListener("profileError", listener);
+    }
+
+    public SettingsViewModel() {
+        this("Player");
+    }
+
+    public SettingsViewModel(String userName) {
+        this.userName = userName;
+    }
+
+    public String getUserName() {
+        return userName;
     }
 
     public void setStatsMessage(String message) {

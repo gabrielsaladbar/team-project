@@ -8,6 +8,7 @@ public class CardLabel extends JLabel {
     private String status;
     private String fillerFilePath;
     private String realFilePath;
+    private String cardBackFilePath = "/cards/card_back.png";
     public double x;
     public double y;
     public double width;
@@ -26,7 +27,7 @@ public class CardLabel extends JLabel {
         this.status = newStatus;
         switch (status) {
             case "hidden":
-                fillerFilePath = "/cards/card_back.png";
+                fillerFilePath = cardBackFilePath;
                 break;
             case "folded":
                 fillerFilePath = "/cards/folded_card.png";

@@ -24,8 +24,10 @@ public class SettingsView extends JPanel implements ActionListener {
     private final JLabel chips = new JLabel();
     private final JLabel profilePicture = new JLabel();
     private final JLabel profileError = new JLabel();
+    private final String defaultName;
 
     public SettingsView(SettingsViewModel settingsViewModel) {
+        this.defaultName = settingsViewModel.getUserName();
         this.settingsController = null;
         this.setLayout(null);
 
@@ -145,7 +147,7 @@ public class SettingsView extends JPanel implements ActionListener {
     }
 
     private void showProfile(PlayerProfile profile) {
-        username.setText(profile == null ? SettingsViewModel.USER_NAME : profile.getName());
+        username.setText(profile == null ? defaultName : profile.getName());
         playerId.setText(profile == null ? "" : "ID: " + profile.getId());
         chips.setText(profile == null ? "" : "Chips: " + profile.getChips());
         String reference = profile == null ? SettingsViewModel.USER_PFP : profile.getPhoto();
