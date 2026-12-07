@@ -5,6 +5,9 @@ import entity.Game;
 import entity.Player;
 import entity.Stage;
 import use_case.GameDataAccessInterface;
+import use_case.GameStateOutputData.BotTurn;
+
+import java.util.List;
 import use_case.HandManager;
 
 /**
@@ -62,8 +65,9 @@ public class PlayerActionInteractor implements PlayerActionInputBoundary {
 
         game.recordHumanDecision(inputData.getActionType(), inputData.getRaiseAmount());
         handManager.takeTurn(game, inputData.getActionType(), inputData.getRaiseAmount());
-        handManager.playUntilHumanTurn(game);
+        List<BotTurn> botTurns = handManager.captureBotTurns(game);
         gameDataAccess.save(game);
-        presenter.prepareSuccessView(new PlayerActionOutputData(game, handManager.getHumanLegalActions(game)));
+        presenter.prepareSuccessView(new PlayerActionOutputData(
+                game, handManager.getHumanLegalActions(game), botTurns));
     }
 }

@@ -34,7 +34,7 @@ public class OpponentInfoPanel extends JPanel {
         nameLabel = new JLabel(gameViewModel.players.get(playerIdentifer).get("Name"));
         nameLabel.setForeground(new Color(nameColor.getRed(), nameColor.getGreen(), nameColor.getBlue(), 200));
         ViewUtils.setFont(nameLabel, "Figtree ExtraBold", Font.PLAIN, 28, 0.03);
-        ViewUtils.setRelativeBounds(nameLabel, 0.01, 0.01, 0.15, 0.05);
+        ViewUtils.setRelativeBounds(nameLabel, 0.01, 0.005, 0.15, 0.05);
 
         chipsLabel = new JLabel("$" + gameViewModel.players.get(playerIdentifer).get("Chips"));
         chipsLabel.setForeground(new Color(nameColor.getRed(), nameColor.getGreen(), nameColor.getBlue(), 150));

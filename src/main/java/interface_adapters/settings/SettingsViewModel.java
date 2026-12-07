@@ -11,6 +11,7 @@ public class SettingsViewModel {
     public static final String VIEW_NAME = "settings";
     public static final String USER_PFP = "/Users/Player.png";
     public static final String USER_NAME = "New Profile";
+    private final String userName;
     private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
     private String statsMessage = "";
     private List<HandResult> recentHands = List.of();
@@ -50,7 +51,7 @@ public class SettingsViewModel {
     }
 
     public String getPlayerName() {
-        return profile == null ? USER_NAME : profile.getName();
+        return profile == null ? userName : profile.getName();
     }
 
     public void addProfileListener(PropertyChangeListener listener) {
@@ -59,6 +60,18 @@ public class SettingsViewModel {
 
     public void addProfileErrorListener(PropertyChangeListener listener) {
         changes.addPropertyChangeListener("profileError", listener);
+    }
+
+    public SettingsViewModel() {
+        this(USER_NAME);
+    }
+
+    public SettingsViewModel(String userName) {
+        this.userName = userName;
+    }
+
+    public String getUserName() {
+        return userName;
     }
 
     public void setStatsMessage(String message) {

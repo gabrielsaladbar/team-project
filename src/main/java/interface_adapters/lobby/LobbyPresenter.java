@@ -5,6 +5,8 @@ import interface_adapters.game.GameViewModel;
 import interface_adapters.main_menu.MainMenuViewModel;
 import interface_adapters.settings.SettingsViewModel;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class LobbyPresenter {
@@ -14,15 +16,17 @@ public class LobbyPresenter {
     private final MainMenuViewModel mainMenuViewModel;
     private final GameViewModel gameViewModel;
     private final SettingsViewModel settingsViewModel;
+    private final List<String> availableNames;
 
     public LobbyPresenter(ViewManagerModel viewManagerModel, LobbyViewModel lobbyViewModel,
                           MainMenuViewModel mainMenuViewModel, GameViewModel gameViewModel,
-                          SettingsViewModel settingsViewModel) {
+                          SettingsViewModel settingsViewModel, List<String> availableNames) {
         this.viewManagerModel = viewManagerModel;
         this.lobbyViewModel = lobbyViewModel;
         this.mainMenuViewModel = mainMenuViewModel;
         this.gameViewModel = gameViewModel;
         this.settingsViewModel = settingsViewModel;
+        this.availableNames = availableNames;
     }
 
     public void switchToMainMenuView() {
@@ -33,10 +37,19 @@ public class LobbyPresenter {
     public void switchToGameView(int num_players) {
         viewManagerModel.setActiveView(GameViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
-        List<String> names = List.of("Jim", "Janiel", "Janthony", "Jmarcus", "Jabriel", "Jomas");
+        String playerName = settingsViewModel.getPlayerName();
+        List<String> names = new ArrayList<>(availableNames);
+        names.remove(playerName);
+        Collections.shuffle(names);
+        for (int i = 1; names.size() < 6; i++) {
+            String fallback = "Bot " + i;
+            if (!fallback.equals(playerName) && !names.contains(fallback)) {
+                names.add(fallback);
+            }
+        }
         List<String> chips = List.of("1000", "1000", "1000", "1000", "1000", "1000");
         gameViewModel.saveOpponentData(names, chips);
-        gameViewModel.setName(settingsViewModel.getPlayerName());
+        gameViewModel.setName(playerName);
 
         gameViewModel.setChipValues(lobbyViewModel.getMinBet());
         gameViewModel.chips.put(1, 10);

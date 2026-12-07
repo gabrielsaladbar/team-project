@@ -2,6 +2,7 @@ package view;
 
 import interface_adapters.lobby.LobbyController;
 import interface_adapters.lobby.LobbyViewModel;
+import view.swing_assets.PokerBackdrop;
 
 import javax.swing.*;
 import java.awt.*;
@@ -26,6 +27,7 @@ public class LobbyView extends JPanel implements ActionListener, PropertyChangeL
     private final JLabel youLabel;
     private final JLabel minimumBetLabel;
     private final List<JLabel> playerIcons = new ArrayList<>();
+    private final PokerBackdrop backdrop = new PokerBackdrop(this, new Color(5, 5, 5), new Color(5, 5, 5));
 
     public LobbyView(LobbyViewModel lobbyViewModel) {
         this.lobbyViewModel = lobbyViewModel;
@@ -67,7 +69,7 @@ public class LobbyView extends JPanel implements ActionListener, PropertyChangeL
 
         JPanel playerPanel = new JPanel();
         ViewUtils.setRelativeBounds(playerPanel, 0.16, 0.28, 0.685, 0.26);
-        playerPanel.setBackground(new Color(6, 6, 11));
+        playerPanel.setBackground(new Color(6, 6, 11, 95));
 
 
         JLabel title = new JLabel("Choose Game Settings", SwingConstants.CENTER);
@@ -205,4 +207,11 @@ public class LobbyView extends JPanel implements ActionListener, PropertyChangeL
         updatePlayerIcons(lobbyViewModel.getPlayers());
         updateMinimumBetLabel(lobbyViewModel.getMinBet());
     }
+
+    @Override
+    protected void paintComponent(Graphics graphics) {
+        super.paintComponent(graphics);
+        backdrop.paint(graphics, getWidth(), getHeight());
+    }
+
 }

@@ -10,6 +10,8 @@ import entity.HandValue;
 import entity.Player;
 import entity.Stage;
 
+import use_case.GameStateOutputData.BotTurn;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,6 +42,16 @@ public class HandManager {
      * @param game the game to play
      */
     public void playUntilHumanTurn(Game game) {
+        runBotTurns(game, null);
+    }
+
+    public List<BotTurn> captureBotTurns(Game game) {
+        List<BotTurn> botTurns = new ArrayList<>();
+        runBotTurns(game, botTurns);
+        return botTurns;
+    }
+
+    private void runBotTurns(Game game, List<BotTurn> botTurns) {
         while (isBettingStage(game.getStage())) {
             if (countPlayersInHand(game) == 1) {
                 awardPotToLastPlayer(game);
@@ -52,6 +64,8 @@ public class HandManager {
                 if (!current.isBot()) {
                     return;
                 }
+                GameStateOutputData before = botTurns == null
+                        ? null : new GameStateOutputData(game, List.of());
                 BotDecision decision = botStrategy.decide(game, current);
                 ActionType type = decision.getType();
                 if (getIllegalMoveMessage(game, current, type, decision.getAmount()) != null) {
@@ -63,6 +77,9 @@ public class HandManager {
                     }
                 }
                 takeTurn(game, type, decision.getAmount());
+                if (botTurns != null) {
+                    botTurns.add(new BotTurn(before, new GameStateOutputData(game, List.of())));
+                }
             }
         }
     }

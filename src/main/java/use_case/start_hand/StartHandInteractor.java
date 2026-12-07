@@ -7,6 +7,7 @@ import entity.Game;
 import entity.Player;
 import entity.Stage;
 import use_case.GameDataAccessInterface;
+import use_case.GameStateOutputData.BotTurn;
 import use_case.HandManager;
 
 import java.util.ArrayList;
@@ -66,9 +67,10 @@ public class StartHandInteractor implements StartHandInputBoundary {
         }
 
         dealNewHand(game);
-        handManager.playUntilHumanTurn(game);
+        List<BotTurn> botTurns = handManager.captureBotTurns(game);
         gameDataAccess.save(game);
-        presenter.prepareSuccessView(new StartHandOutputData(game, handManager.getHumanLegalActions(game)));
+        presenter.prepareSuccessView(new StartHandOutputData(
+                game, handManager.getHumanLegalActions(game), botTurns));
     }
 
     /**

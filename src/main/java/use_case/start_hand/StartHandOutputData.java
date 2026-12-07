@@ -14,4 +14,9 @@ public class StartHandOutputData extends GameStateOutputData {
     public StartHandOutputData(Game game, List<ActionType> humanLegalActions) {
         super(game, humanLegalActions);
     }
+
+    public StartHandOutputData(Game game, List<ActionType> humanLegalActions,
+                                 List<BotTurn> botTurns) {
+        super(game, humanLegalActions, botTurns);
+    }
 }
