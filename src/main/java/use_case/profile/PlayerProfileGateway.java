@@ -12,6 +12,9 @@ public interface PlayerProfileGateway extends PlayerPreferenceSource {
     /** Updates identity fields. A null value keeps the saved field. */
     PlayerProfile updateProfile(String id, String name, String photo) throws IOException;
 
+    /** Updates one or both appearance IDs. Null keeps the saved choice. */
+    PlayerProfile updateAppearance(String id, String table, String cardBack) throws IOException;
+
     void deleteProfile(String id) throws IOException;
 
     List<ProfilePreview> listProfiles() throws IOException;

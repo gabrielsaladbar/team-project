@@ -22,6 +22,9 @@ import data_access.InMemoryGameDataAccessObject;
 import entity.SimpleBotStrategy;
 
 import interface_adapters.game.GameController;
+import interface_adapters.customized.CustomizeController;
+import interface_adapters.customized.CustomizePresenter;
+import interface_adapters.customized.CustomizeViewModel;
 import interface_adapters.game.GamePresenter;
 import interface_adapters.game.GameViewModel;
 import interface_adapters.ViewManagerModel;
@@ -38,6 +41,7 @@ import interface_adapters.view_stats.ViewStatsController;
 import interface_adapters.view_stats.ViewStatsPresenter;
 import view.*;
 import use_case.ProfileGameSession;
+import use_case.customize.CustomizeInteractor;
 import use_case.profile.LocalProfileSession;
 import use_case.player_action.PlayerActionInteractor;
 import use_case.start_hand.StartHandInteractor;
@@ -46,6 +50,7 @@ import use_case.view_stats.ViewStatsInteractor;
 
 public class PokerBuilder {
     private final JPanel cardPanel = new JPanel();
+    private final CustomizeViewModel customizeViewModel = new CustomizeViewModel();
     private final CardLayout cardLayout = new CardLayout();
 
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
@@ -140,7 +145,7 @@ public class PokerBuilder {
 
     public PokerBuilder addGameView() {
         this.gameViewModel = new GameViewModel();
-        this.gameView = new GameView(gameViewModel);
+        this.gameView = new GameView(gameViewModel, customizeViewModel);
 
         GamePresenter gamePresenter = new GamePresenter(gameViewModel, settingsViewModel, viewManagerModel);
         InMemoryGameDataAccessObject gameDataAccess = new InMemoryGameDataAccessObject();
@@ -193,6 +198,17 @@ public class PokerBuilder {
         settingsView.setController(settingsController);
 
         cardPanel.add(settingsView, SettingsViewModel.VIEW_NAME);
+        CustomizePresenter customizePresenter = new CustomizePresenter(customizeViewModel, viewManagerModel);
+        CustomizeController customizeController = new CustomizeController(customizePresenter,
+                new CustomizeInteractor(profileSelection, profiles, customizePresenter));
+        settingsViewModel.addProfileListener(event -> customizeController.refreshUnlocks());
+        viewManagerModel.addListener(() -> {
+            String active = viewManagerModel.getActiveView();
+            if (CustomizeViewModel.VIEW_NAME.equals(active) || MainMenuViewModel.VIEW_NAME.equals(active)) {
+                customizeController.refreshUnlocks();
+            }
+        });
+        cardPanel.add(new CustomizeView(customizeController, customizeViewModel), CustomizeViewModel.VIEW_NAME);
         return this;
     }
 

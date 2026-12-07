@@ -9,6 +9,8 @@ public interface ProfileSelection {
     /** Returns the current profile with its latest saved chip balance, or null before selection. */
     PlayerProfile current() throws IOException;
 
+    PlayerProfile updateAppearance(String expectedId, String table, String cardBack) throws IOException;
+
     /** Aggregates for the active player, using only settled hands. */
     PlayerPreferences currentPreferences() throws IOException;
 

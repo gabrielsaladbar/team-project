@@ -19,7 +19,7 @@ public class OpponentInfoPanel extends JPanel {
 
     private final GameViewModel gameViewModel;
 
-    public OpponentInfoPanel(GameViewModel gameViewModel, int playerID, double xPct) {
+    public OpponentInfoPanel(GameViewModel gameViewModel, int playerID, double xPct, String cardBackPath) {
         this.gameViewModel = gameViewModel;
         this.playerID = playerID - 1;
         this.playerIdentifer = "player" + Integer.toString(this.playerID);
@@ -41,8 +41,8 @@ public class OpponentInfoPanel extends JPanel {
         ViewUtils.setFont(chipsLabel, "Figtree SemiBold", Font.PLAIN, 16, 0.02);
         ViewUtils.setRelativeBounds(chipsLabel, 0.01, 0.037, 0.15, 0.04);
 
-        card1Label = new CardLabel("/cards/null_card.png", "", 0.1, 0.07, 0.025);
-        card2Label = new CardLabel("/cards/null_card.png", "", 0.12, 0.07, 0.025);
+        card1Label = new CardLabel("/cards/null_card.png", "", 0.1, 0.07, 0.025, cardBackPath);
+        card2Label = new CardLabel("/cards/null_card.png", "", 0.12, 0.07, 0.025, cardBackPath);
 
         this.add(card1Label);
         this.add(card2Label);
@@ -52,6 +52,11 @@ public class OpponentInfoPanel extends JPanel {
 
     public void updateChips(String newAmount) {
         chipsLabel.setText(newAmount);
+    }
+
+    public void setCardBackPath(String cardBackPath) {
+        card1Label.setCardBackPath(cardBackPath);
+        card2Label.setCardBackPath(cardBackPath);
     }
 
     public void updateCards(String card1Path, String card2Path, String status) {
