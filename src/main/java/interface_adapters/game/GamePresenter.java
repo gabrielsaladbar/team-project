@@ -9,7 +9,9 @@ import use_case.player_action.PlayerActionOutputData;
 import use_case.start_hand.StartHandOutputBoundary;
 import use_case.start_hand.StartHandOutputData;
 
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -58,31 +60,64 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
      * A new hand was dealt: draw the new cards, then let the human act.
      */
     @Override
-    public void prepareSuccessView(StartHandOutputData outputData) {
-        if ("starting".equals(gameViewModel.getTurnState())) {
-            seatByName.clear();
-        }
-        playBotTurns(outputData, true);
+    public void prepareSuccessView(final StartHandOutputData outputData) {
+        runOnSwingThread(new Runnable() {
+            @Override
+            public void run() {
+                if ("starting".equals(gameViewModel.getTurnState())) {
+                    seatByName.clear();
+                }
+                playBotTurns(outputData, true);
+            }
+        });
     }
 
     /**
      * The human's move (and any bot moves after it) were applied.
      */
     @Override
-    public void prepareSuccessView(PlayerActionOutputData outputData) {
-        gameViewModel.applyRaiseSelection();
-        playBotTurns(outputData, false);
+    public void prepareSuccessView(final PlayerActionOutputData outputData) {
+        runOnSwingThread(new Runnable() {
+            @Override
+            public void run() {
+                gameViewModel.applyRaiseSelection();
+                playBotTurns(outputData, false);
+            }
+        });
     }
 
     /**
      * Shows why the move or new hand was not allowed, and lets the human try again.
      */
     @Override
-    public void prepareFailView(String errorMessage) {
-        String state = gameViewModel.getTurnState();
-        gameViewModel.setTurnState("none");
-        gameViewModel.setTurnState("starting".equals(state) ? "startFailed" : state);
-        gameViewModel.setMessage(errorMessage);
+    public void prepareFailView(final String errorMessage) {
+        runOnSwingThread(new Runnable() {
+            @Override
+            public void run() {
+                String state = gameViewModel.getTurnState();
+                gameViewModel.setTurnState("none");
+                gameViewModel.setTurnState("starting".equals(state) ? "startFailed" : state);
+                gameViewModel.setMessage(errorMessage);
+            }
+        });
+    }
+
+    /**
+     * The use cases may run on a background thread, but Swing must only be updated on
+     * its own thread. Runs the update there and waits for it to finish.
+     */
+    private void runOnSwingThread(Runnable update) {
+        if (SwingUtilities.isEventDispatchThread()) {
+            update.run();
+            return;
+        }
+        try {
+            SwingUtilities.invokeAndWait(update);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (InvocationTargetException e) {
+            throw new RuntimeException(e.getCause());
+        }
     }
 
     /**

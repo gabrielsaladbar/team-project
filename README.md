@@ -35,6 +35,10 @@ The player initiates this use case during their turn in an active hand. An accep
 4. When a betting round ends, the flop, turn or river is dealt.
 5. When only one player is left, or after the river, the pot is paid to the winner(s) and the result is shown.
 
+**Bots:** each bot gets its chance of winning from the Oanor poker odds API, then folds, calls or raises by comparing that chance with the pot odds, raising more with stronger hands (`use_case.bot.OddsBotStrategy`).
+If the API cannot be reached, the bots use a local simulation of 400 random deals instead (`WinChanceEstimator`).
+To use the API, set `OANOR_API_KEY` as an environment variable (in IntelliJ: Run > Edit Configurations > Environment variables).
+
 ## Domain entities
 
 | Entity | Instance variables | Relevant methods |

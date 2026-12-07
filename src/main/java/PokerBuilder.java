@@ -19,7 +19,6 @@ import java.util.concurrent.Executors;
 import java.util.logging.Logger;
 import data_access.FilePlayerProfileGateway;
 import data_access.InMemoryGameDataAccessObject;
-import entity.SimpleBotStrategy;
 
 import interface_adapters.game.GameController;
 import interface_adapters.customized.CustomizeController;
@@ -43,6 +42,8 @@ import view.*;
 import use_case.ProfileGameSession;
 import use_case.customize.CustomizeInteractor;
 import use_case.profile.LocalProfileSession;
+import use_case.bot.OddsBotStrategy;
+import use_case.bot.WinChanceEstimator;
 import use_case.player_action.PlayerActionInteractor;
 import use_case.start_hand.StartHandInteractor;
 import use_case.view_stats.ViewStatsInteractor;
@@ -149,7 +150,9 @@ public class PokerBuilder {
 
         GamePresenter gamePresenter = new GamePresenter(gameViewModel, settingsViewModel, viewManagerModel);
         InMemoryGameDataAccessObject gameDataAccess = new InMemoryGameDataAccessObject();
-        SimpleBotStrategy botStrategy = new SimpleBotStrategy(new Random());
+        // Bots ask the odds API for their win chance, or estimate it locally without a key.
+        OddsBotStrategy botStrategy = new OddsBotStrategy(decisionOdds,
+                new WinChanceEstimator(new Random()), new Random());
         StartHandInteractor startHandInteractor = new StartHandInteractor(gameDataAccess,
                 gamePresenter, botStrategy, new Random());
         PlayerActionInteractor playerActionInteractor = new PlayerActionInteractor(gameDataAccess,
@@ -161,7 +164,7 @@ public class PokerBuilder {
                         oddsWorker.execute(() -> labelHand(id, hand));
                     }
                 }, gamePresenter::prepareFailView);
-        GameController gameController = new GameController(session, session, gameViewModel);
+        GameController gameController = new GameController(session, session, gameViewModel, true);
         gameView.setController(gameController);
         gameView.playerChoice.setController(gameController);
         gameView.playerChoice.setExitToMenuAction(() -> {
