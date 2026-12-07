@@ -7,11 +7,14 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import java.net.URL;
+import java.util.HashMap;
+import java.util.Map;
 
 public final class ViewUtils {
 
     private static final int screenWidth;
     private static final int screenHeight;
+    private static final Map<String, Font> fonts = new HashMap<>();
 
     // runs when class is first loaded
     static {
@@ -20,10 +23,10 @@ public final class ViewUtils {
         screenWidth = screenSize.width;
         screenHeight = screenSize.height;
 
-        registerFont("/Figtree_Font/Figtree-Black.ttf");
-        registerFont("/Figtree_Font/Figtree-Medium.ttf");
-        registerFont("/Figtree_Font/Figtree-SemiBold.ttf");
-        registerFont("/Figtree Font/Figtree ExtraBold");
+        loadFigtreeFont("Black");
+        loadFigtreeFont("Medium");
+        loadFigtreeFont("SemiBold");
+        loadFigtreeFont("ExtraBold");
     }
 
     private ViewUtils() {}
@@ -45,16 +48,20 @@ public final class ViewUtils {
 
     public static void setFont(Component comp, String font, int style, int minSize, double relativeSize) {
         int relSize = (int) (screenHeight * relativeSize);
-        comp.setFont(new Font(font, style, Math.max(minSize, relSize)));
+        int size = Math.max(minSize, relSize);
+        Font bundledFont = fonts.get(font);
+        comp.setFont(bundledFont == null
+                ? new Font(font, style, size)
+                : bundledFont.deriveFont(style, (float) size));
     }
 
-    private static void registerFont(String filePath){
+    private static void loadFigtreeFont(String weight) {
+        String filePath = "/Figtree Font/Figtree-" + weight + ".ttf";
         try (InputStream is = ViewUtils.class.getResourceAsStream(filePath);) {
             if (is == null) {
                 return;
             }
-            Font customFont = Font.createFont(Font.TRUETYPE_FONT, is);
-            GraphicsEnvironment.getLocalGraphicsEnvironment().registerFont(customFont);
+            fonts.put("Figtree " + weight, Font.createFont(Font.TRUETYPE_FONT, is));
         } catch (FontFormatException | IOException e) {
             e.printStackTrace();
         }
