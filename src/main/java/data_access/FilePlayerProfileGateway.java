@@ -1,5 +1,7 @@
 package data_access;
 
+import entity.Appearance;
+
 import entity.HandCategory;
 import entity.PlayerProfile;
 import entity.PlayerDecision;
@@ -37,7 +39,8 @@ import java.util.regex.Pattern;
 public final class FilePlayerProfileGateway implements GameHistoryGateway, PlayerProfileGateway {
     private static final List<String> HEADER = List.of("recordType", "playerId", "name", "photo",
             "gameId", "finishedAtMillis", "outcome", "chipBalance", "netChipChange", "winningHandCategory", "decisions",
-            "allTimeWinRate", "lastFiveWinRate");
+            "allTimeWinRate", "lastFiveWinRate", "selectedTable", "selectedCardBack");
+    private static final List<String> DECISIONS_HEADER = HEADER.subList(0, 13);
     private static final List<String> HAND_STATS_HEADER = HEADER.subList(0, 10);
     private static final List<String> OLD_HEADER = HEADER.subList(0, 8);
     // Doubled quotes escape a literal quote. Quoted fields may span lines.
@@ -82,7 +85,22 @@ public final class FilePlayerProfileGateway implements GameHistoryGateway, Playe
             ProfileData data = read(file, id);
             PlayerProfile saved = data.profile;
             PlayerProfile updated = new PlayerProfile(id, name == null ? saved.getName() : name,
-                    photo == null ? saved.getPhoto() : photo, saved.getChips());
+                    photo == null ? saved.getPhoto() : photo, saved.getChips(), saved.getAppearance());
+            write(file, updated, data.games);
+            return updated;
+        });
+    }
+
+    @Override
+    public PlayerProfile updateAppearance(String id, String table, String cardBack) throws IOException {
+        Path file = profileFile(id);
+        return withWriteLock(file, () -> {
+            ProfileData data = read(file, id);
+            PlayerProfile saved = data.profile;
+            Appearance current = saved.getAppearance();
+            Appearance appearance = new Appearance(table == null ? current.getTable() : table,
+                    cardBack == null ? current.getCardBack() : cardBack);
+            PlayerProfile updated = new PlayerProfile(id, saved.getName(), saved.getPhoto(), saved.getChips(), appearance);
             write(file, updated, data.games);
             return updated;
         });
@@ -145,7 +163,7 @@ public final class FilePlayerProfileGateway implements GameHistoryGateway, Playe
             data.games.put(gameId, new GameRow(finishedAtMillis, result, endingChips));
             PlayerProfile player = data.profile;
             int currentChips = data.latestGame().chips;
-            write(file, new PlayerProfile(playerId, player.getName(), player.getPhoto(), currentChips),
+            write(file, new PlayerProfile(playerId, player.getName(), player.getPhoto(), currentChips, player.getAppearance()),
                     data.games);
             return null;
         });
@@ -273,7 +291,8 @@ public final class FilePlayerProfileGateway implements GameHistoryGateway, Playe
 
     private ProfileData read(Path file, String expectedId) throws IOException {
         List<List<String>> rows = parseCsv(Files.readString(file));
-        if (rows.size() < 2 || !(HEADER.equals(rows.get(0)) || HAND_STATS_HEADER.equals(rows.get(0))
+        if (rows.size() < 2 || !(HEADER.equals(rows.get(0)) || DECISIONS_HEADER.equals(rows.get(0))
+                || HAND_STATS_HEADER.equals(rows.get(0))
                 || OLD_HEADER.equals(rows.get(0)))) {
             throw new IOException("Invalid player profile CSV header or missing profile.");
         }
@@ -289,7 +308,8 @@ public final class FilePlayerProfileGateway implements GameHistoryGateway, Playe
         }
         try {
             ProfileData data = new ProfileData(new PlayerProfile(playerId, profile.get(2),
-                    profile.get(3), Integer.parseInt(profile.get(7))));
+                    profile.get(3), Integer.parseInt(profile.get(7)), columns == HEADER.size()
+                    ? new Appearance(profile.get(13), profile.get(14)) : Appearance.DEFAULT));
             for (int i = 2; i < rows.size(); i++) {
                 List<String> fields = rows.get(i);
                 if (fields.size() != columns || !"GAME".equals(fields.get(0))
@@ -307,7 +327,8 @@ public final class FilePlayerProfileGateway implements GameHistoryGateway, Playe
                         category = HandCategory.valueOf(fields.get(9));
                     }
                 }
-                List<PlayerDecision> decisions = columns == HEADER.size() ? DecisionJson.decode(fields.get(10)) : List.of();
+                List<PlayerDecision> decisions = columns >= DECISIONS_HEADER.size()
+                        ? DecisionJson.decode(fields.get(10)) : List.of();
                 HandResult result = new HandResult(Outcome.valueOf(fields.get(6)), change, category, decisions);
                 GameRow game = new GameRow(Long.parseLong(fields.get(5)), result, Integer.parseInt(fields.get(7)));
                 if (game.chips < 0 || data.games.put(fields.get(4), game) != null) {
@@ -350,13 +371,15 @@ public final class FilePlayerProfileGateway implements GameHistoryGateway, Playe
             try (BufferedWriter writer = Files.newBufferedWriter(temp)) {
                 writeRow(writer, HEADER);
                 writeRow(writer, List.of("PROFILE", profile.getId(), profile.getName(), profile.getPhoto(),
-                        "", "", "", String.valueOf(profile.getChips()), "", "", "", rates.get(0), rates.get(1)));
+                        "", "", "", String.valueOf(profile.getChips()), "", "", "", rates.get(0), rates.get(1),
+                        profile.getAppearance().getTable(), profile.getAppearance().getCardBack()));
                 for (Map.Entry<String, GameRow> entry : games.entrySet()) {
                     GameRow game = entry.getValue();
                     writeRow(writer, List.of("GAME", profile.getId(), "", "", entry.getKey(),
                             String.valueOf(game.finishedAt), game.result.getOutcome().name(), String.valueOf(game.chips),
                             Objects.toString(game.result.getNetChipChange(), ""),
-                            Objects.toString(game.result.getWinningCategory(), ""), DecisionJson.encode(game.result.getDecisions()), "", ""));
+                            Objects.toString(game.result.getWinningCategory(), ""), DecisionJson.encode(game.result.getDecisions()),
+                            "", "", "", ""));
                 }
             }
             Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);

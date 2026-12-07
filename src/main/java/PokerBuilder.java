@@ -35,6 +35,7 @@ import interface_adapters.view_stats.ViewStatsController;
 import interface_adapters.view_stats.ViewStatsPresenter;
 import view.*;
 import use_case.ProfileGameSession;
+import use_case.customize.CustomizeInteractor;
 import use_case.profile.LocalProfileSession;
 import use_case.player_action.PlayerActionInteractor;
 import use_case.start_hand.StartHandInteractor;
@@ -173,9 +174,17 @@ public class PokerBuilder {
         settingsView.setController(settingsController);
 
         cardPanel.add(settingsView, SettingsViewModel.VIEW_NAME);
-        CustomizeController customizeController = new CustomizeController(
-                new CustomizePresenter(customizeViewModel, viewManagerModel));
-        cardPanel.add(new CustomizeView(customizeController), CustomizeViewModel.VIEW_NAME);
+        CustomizePresenter customizePresenter = new CustomizePresenter(customizeViewModel, viewManagerModel);
+        CustomizeController customizeController = new CustomizeController(customizePresenter,
+                new CustomizeInteractor(profileSelection, profiles, customizePresenter));
+        settingsViewModel.addProfileListener(event -> customizeController.refreshUnlocks());
+        viewManagerModel.addListener(() -> {
+            String active = viewManagerModel.getActiveView();
+            if (CustomizeViewModel.VIEW_NAME.equals(active) || MainMenuViewModel.VIEW_NAME.equals(active)) {
+                customizeController.refreshUnlocks();
+            }
+        });
+        cardPanel.add(new CustomizeView(customizeController, customizeViewModel), CustomizeViewModel.VIEW_NAME);
         return this;
     }
 

@@ -8,8 +8,13 @@ public final class PlayerProfile {
     private final String name;
     private final String photo;
     private final int chips;
+    private final Appearance appearance;
 
     public PlayerProfile(String id, String name, String photo, int chips) {
+        this(id, name, photo, chips, Appearance.DEFAULT);
+    }
+
+    public PlayerProfile(String id, String name, String photo, int chips, Appearance appearance) {
         if (id == null || id.isBlank() || name == null || name.isBlank()) {
             throw new IllegalArgumentException("A player profile needs an ID and a name.");
         }
@@ -20,6 +25,7 @@ public final class PlayerProfile {
         this.name = name;
         this.photo = Objects.requireNonNull(photo, "photo");
         this.chips = chips;
+        this.appearance = Objects.requireNonNull(appearance);
     }
 
     public String getId() {
@@ -37,5 +43,9 @@ public final class PlayerProfile {
 
     public int getChips() {
         return chips;
+    }
+
+    public Appearance getAppearance() {
+        return appearance;
     }
 }

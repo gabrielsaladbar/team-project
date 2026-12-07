@@ -23,6 +23,14 @@ public final class LocalProfileSession implements ProfileSelection {
     }
 
     @Override
+    public PlayerProfile updateAppearance(String expectedId, String table, String cardBack) throws IOException {
+        if (!requireSelectedId().equals(expectedId)) {
+            throw new IOException("The selected profile has changed.");
+        }
+        return profiles.updateAppearance(expectedId, table, cardBack);
+    }
+
+    @Override
     public PlayerPreferences currentPreferences() throws IOException {
         return profiles.getPlayerPreferences(requireSelectedId());
     }
