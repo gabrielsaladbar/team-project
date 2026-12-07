@@ -42,7 +42,7 @@ class ViewStatsSwingTest {
         clickSettingsAndCheckLabel((playerId, limit) -> {
             requestedPlayer.set(playerId);
             return List.of(WIN, LOSS, TIE);
-        }, "<html>All time 1/3 (33%) | Last 3 games 1/3 (33%)<br>Last 5: 1/3 (33%)</html>");
+        }, "33% (1 of 3 hands won)");
         assertEquals("alice", requestedPlayer.get());
     }
 
@@ -89,7 +89,7 @@ class ViewStatsSwingTest {
         assertTrue(updated.await(5, TimeUnit.SECONDS), "Opening Settings should refresh its statistics");
         SwingUtilities.invokeAndWait(() -> {
             for (Component component : settings.getComponents()) {
-                if (component instanceof JLabel && expected.equals(((JLabel) component).getText())) {
+                if (component instanceof JLabel && ((JLabel) component).getText().contains(expected)) {
                     assertTrue(component.isVisible());
                     return;
                 }

@@ -2,6 +2,7 @@ package view;
 
 import javax.swing.*;
 import java.awt.*;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -72,6 +73,22 @@ public final class ViewUtils {
             return null;
         }
         return new ImageIcon(url);
+    }
+
+    public static ImageIcon profileIcon(String reference, String fallback, int size) {
+        File file = new File(reference);
+        ImageIcon photo = file.isFile() ? new ImageIcon(file.getPath())
+                : reference.startsWith("/") ? loadImage(reference) : null;
+        if (photo == null || photo.getIconWidth() <= 0 || photo.getIconHeight() <= 0) {
+            photo = loadImage(fallback);
+        }
+        if (photo == null) {
+            return null;
+        }
+        double scale = (double) size / Math.max(photo.getIconWidth(), photo.getIconHeight());
+        int width = Math.max(1, (int) (photo.getIconWidth() * scale));
+        int height = Math.max(1, (int) (photo.getIconHeight() * scale));
+        return new ImageIcon(photo.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH));
     }
 
     public static JLabel createImage(String filePath, double xPct, double yPct, double widthPct) {

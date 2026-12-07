@@ -17,6 +17,7 @@ import use_case.view_stats.HandResult;
 public final class ProfileGameSession implements StartHandInputBoundary, PlayerActionInputBoundary {
     @FunctionalInterface
     public interface CurrentProfile {
+        /** Returns the active profile, or null when no profile is selected. */
         PlayerProfile load() throws IOException;
     }
 
@@ -65,6 +66,10 @@ public final class ProfileGameSession implements StartHandInputBoundary, PlayerA
                 profile = profiles.load();
             } catch (IOException error) {
                 showError.accept("Could not open the player profile: " + error.getMessage());
+                return;
+            }
+            if (profile == null) {
+                showError.accept("Create or select a profile in Settings before playing.");
                 return;
             }
             Game previous = games.getCurrentGame();

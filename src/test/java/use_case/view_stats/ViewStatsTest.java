@@ -17,30 +17,35 @@ class ViewStatsTest {
     @Test
     void twoOldWinsCountOnlyTowardLifetimeRate() {
         // Games are newest first. The last two entries are the oldest.
-        assertEquals("All time 5/12 (42%) | Last 10 games 3/10 (30%) | Last 5: 2/5 (40%)",
+        assertEquals("All-time win rate: 42% (5 of 12 hands won)\n"
+                        + "Hands played: 12 (5 W / 6 L / 1 T)\n"
+                        + "Win rate (last 10 hands): 30% (3 of 10 hands won)\n"
+                        + "Win rate (last 5 hands): 40% (2 of 5 hands won)",
                 display(WIN, LOSS, TIE, WIN, LOSS, LOSS, WIN, LOSS, LOSS, LOSS, WIN, WIN));
     }
 
     @Test
     void exactlyTenGamesUseTheSameWindow() {
-        assertEquals("All time 2/10 (20%) | Last 10 games 2/10 (20%) | Last 5: 2/5 (40%)",
+        assertEquals("All-time win rate: 20% (2 of 10 hands won)\n"
+                        + "Hands played: 10 (2 W / 7 L / 1 T)\n"
+                        + "Win rate (last 5 hands): 40% (2 of 5 hands won)",
                 display(WIN, LOSS, WIN, TIE, LOSS, LOSS, LOSS, LOSS, LOSS, LOSS));
     }
 
     @Test
     void tieCountsAsPlayedAndOneThirdRoundsTo33Percent() {
-        assertEquals("All time 1/3 (33%) | Last 3 games 1/3 (33%) | Last 5: 1/3 (33%)",
+        assertEquals("All-time win rate: 33% (1 of 3 hands won)\nHands played: 3 (1 W / 1 L / 1 T)",
                 display(WIN, TIE, LOSS));
     }
 
     @Test
-    void oneWinUsesSingularGameAnd100Percent() {
-        assertEquals("All time 1/1 (100%) | Last 1 game 1/1 (100%) | Last 5: 1/1 (100%)", display(WIN));
+    void oneWinUsesSingularHandAnd100Percent() {
+        assertEquals("All-time win rate: 100% (1 of 1 hand won)\nHands played: 1 (1 W / 0 L / 0 T)", display(WIN));
     }
 
     @Test
     void oneTieMeansZeroWinsInOneCompletedGame() {
-        assertEquals("All time 0/1 (0%) | Last 1 game 0/1 (0%) | Last 5: 0/1 (0%)", display(TIE));
+        assertEquals("All-time win rate: 0% (0 of 1 hand won)\nHands played: 1 (0 W / 0 L / 1 T)", display(TIE));
     }
 
     @Test

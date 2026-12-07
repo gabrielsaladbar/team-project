@@ -1,6 +1,7 @@
 package view;
 
 import interface_adapters.game.GameController;
+import interface_adapters.customized.CustomizeViewModel;
 import interface_adapters.game.GameViewModel;
 import view.swing_assets.CardLabel;
 import view.swing_assets.OpponentInfoPanel;
@@ -22,6 +23,8 @@ public class GameView extends JPanel implements PropertyChangeListener {
     private static final int[] CHIP_DENOMINATIONS = {1, 5, 25, 50, 100};
 
     private final GameViewModel gameViewModel;
+    private final CustomizeViewModel customizeViewModel;
+    private final JLabel pokerTable = new JLabel();
     private GameController gameController;
     private final List<JLabel> players = new ArrayList<>();
     private final List<OpponentInfoPanel> infoPanels = new ArrayList<>();
@@ -43,13 +46,14 @@ public class GameView extends JPanel implements PropertyChangeListener {
     private final CardLabel card1;
     private final CardLabel card2;
 
-    public GameView(GameViewModel gameViewModel) {
+    public GameView(GameViewModel gameViewModel, CustomizeViewModel customizeViewModel) {
         this.gameViewModel = gameViewModel;
+        this.customizeViewModel = customizeViewModel;
         this.setLayout(null);
         gameViewModel.addPropertyChangeListener(this);
 
 
-        JLabel pokerTable = ViewUtils.createImage("/Poker_Table.png", 0.15, 0.5, 0.7);
+        updateTable();
 
         nameLabel = new JLabel(gameViewModel.getName());
         ViewUtils.setFont(nameLabel, "Figtree SemiBold", Font.PLAIN, 28, 0.06);
@@ -72,12 +76,13 @@ public class GameView extends JPanel implements PropertyChangeListener {
         ViewUtils.setFont(messageLabel, "Figtree SemiBold", Font.PLAIN, 16, 0.03);
         ViewUtils.setRelativeBounds(messageLabel, 0.1, 0.245, 0.8, 0.045);
 
-        card1 = new CardLabel("/cards/null_card.png", "", 0.205, 0.9, 0.055);
-        card2 = new CardLabel("/cards/null_card.png", "", 0.248, 0.9, 0.055);
+        String cardBack = customizeViewModel.getCardBack().resourcePath();
+        card1 = new CardLabel("/cards/null_card.png", "", 0.205, 0.9, 0.055, cardBack);
+        card2 = new CardLabel("/cards/null_card.png", "", 0.248, 0.9, 0.055, cardBack);
 
         double[] communityX = {0.4035, 0.4375, 0.4725, 0.507, 0.5415};
         for (double xPos : communityX) {
-            CardLabel communityCard = new CardLabel("/cards/null_card.png", "", xPos, 0.55, 0.045);
+            CardLabel communityCard = new CardLabel("/cards/null_card.png", "", xPos, 0.55, 0.045, cardBack);
             communityCardLabels.add(communityCard);
             this.add(communityCard);
         }
@@ -91,6 +96,23 @@ public class GameView extends JPanel implements PropertyChangeListener {
         this.add(potLabel);
         this.add(potChipPile);
         this.add(pokerTable);
+        customizeViewModel.addTableListener(event -> updateTable());
+        customizeViewModel.addCardBackListener(event -> updateCardBacks());
+    }
+
+    private void updateTable() {
+        JLabel image = ViewUtils.createImage(customizeViewModel.getTable().resourcePath(), 0.15, 0.5, 0.7);
+        pokerTable.setIcon(image.getIcon());
+        pokerTable.setBounds(image.getBounds());
+        repaint();
+    }
+
+    private void updateCardBacks() {
+        String path = customizeViewModel.getCardBack().resourcePath();
+        card1.setCardBackPath(path);
+        card2.setCardBackPath(path);
+        communityCardLabels.forEach(card -> card.setCardBackPath(path));
+        infoPanels.forEach(panel -> panel.setCardBackPath(path));
     }
 
     @Override
@@ -147,7 +169,8 @@ public class GameView extends JPanel implements PropertyChangeListener {
             players.add(avatar);
             this.add(avatar);
 
-            OpponentInfoPanel panel = new OpponentInfoPanel(gameViewModel, i + 1, panelX[numOpp][i]);
+            OpponentInfoPanel panel = new OpponentInfoPanel(gameViewModel, i + 1, panelX[numOpp][i],
+                    customizeViewModel.getCardBack().resourcePath());
             infoPanels.add(panel);
             this.add(panel);
 

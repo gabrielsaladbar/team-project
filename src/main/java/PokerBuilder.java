@@ -19,9 +19,11 @@ import java.util.concurrent.Executors;
 import java.util.logging.Logger;
 import data_access.FilePlayerProfileGateway;
 import data_access.InMemoryGameDataAccessObject;
-import entity.PlayerProfile;
 
 import interface_adapters.game.GameController;
+import interface_adapters.customized.CustomizeController;
+import interface_adapters.customized.CustomizePresenter;
+import interface_adapters.customized.CustomizeViewModel;
 import interface_adapters.game.GamePresenter;
 import interface_adapters.game.GameViewModel;
 import interface_adapters.ViewManagerModel;
@@ -38,6 +40,7 @@ import interface_adapters.view_stats.ViewStatsController;
 import interface_adapters.view_stats.ViewStatsPresenter;
 import view.*;
 import use_case.ProfileGameSession;
+import use_case.customize.CustomizeInteractor;
 import use_case.profile.LocalProfileSession;
 import use_case.bot.OddsBotStrategy;
 import use_case.bot.WinChanceEstimator;
@@ -48,6 +51,7 @@ import use_case.view_stats.ViewStatsInteractor;
 
 public class PokerBuilder {
     private final JPanel cardPanel = new JPanel();
+    private final CustomizeViewModel customizeViewModel = new CustomizeViewModel();
     private final CardLayout cardLayout = new CardLayout();
 
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
@@ -84,9 +88,7 @@ public class PokerBuilder {
         cardPanel.setLayout(cardLayout);
         profiles = new FilePlayerProfileGateway(profileDirectory, new FileGameHistoryGateway(legacyHistory));
         // The original lobby's starting stack at its default small blind of 10.
-        PlayerProfile initial = new PlayerProfile("player-1", settingsViewModel.getUserName(),
-                SettingsViewModel.USER_PFP, 5600);
-        profileSelection = new LocalProfileSession(profiles, initial);
+        profileSelection = new LocalProfileSession(profiles, SettingsViewModel.USER_PFP, 5600);
     }
 
     private static List<String> loadNames() {
@@ -115,6 +117,16 @@ public class PokerBuilder {
         MainMenuController mainMenuController = new MainMenuController(mainMenuPresenter);
         mainMenuView.setController(mainMenuController);
 
+        viewManagerModel.addListener(() -> {
+            if (MainMenuViewModel.VIEW_NAME.equals(viewManagerModel.getActiveView())) {
+                try {
+                    mainMenuView.setSavedProfilesAvailable(!profileSelection.listProfiles().isEmpty());
+                } catch (IOException e) {
+                    Logger.getLogger(PokerBuilder.class.getName()).warning("Could not check saved profiles: "
+                            + e.getMessage());
+                }
+            }
+        });
         cardPanel.add(mainMenuView, MainMenuViewModel.VIEW_NAME);
         return this;
     }
@@ -134,7 +146,7 @@ public class PokerBuilder {
 
     public PokerBuilder addGameView() {
         this.gameViewModel = new GameViewModel();
-        this.gameView = new GameView(gameViewModel);
+        this.gameView = new GameView(gameViewModel, customizeViewModel);
 
         GamePresenter gamePresenter = new GamePresenter(gameViewModel, settingsViewModel, viewManagerModel);
         InMemoryGameDataAccessObject gameDataAccess = new InMemoryGameDataAccessObject();
@@ -180,7 +192,8 @@ public class PokerBuilder {
 
         SettingsPresenter settingsPresenter = new SettingsPresenter(viewManagerModel,
                 settingsViewModel, mainMenuViewModel);
-        ViewStatsPresenter statsPresenter = new ViewStatsPresenter(settingsViewModel::setStatsMessage);
+        ViewStatsPresenter statsPresenter = new ViewStatsPresenter(
+                settingsViewModel::setStatsMessage, settingsViewModel::setRecentHands);
         ViewStatsController statsController = new ViewStatsController(
                 new ViewStatsInteractor(profiles, statsPresenter));
         SettingsController settingsController = new SettingsController(
@@ -188,6 +201,17 @@ public class PokerBuilder {
         settingsView.setController(settingsController);
 
         cardPanel.add(settingsView, SettingsViewModel.VIEW_NAME);
+        CustomizePresenter customizePresenter = new CustomizePresenter(customizeViewModel, viewManagerModel);
+        CustomizeController customizeController = new CustomizeController(customizePresenter,
+                new CustomizeInteractor(profileSelection, profiles, customizePresenter));
+        settingsViewModel.addProfileListener(event -> customizeController.refreshUnlocks());
+        viewManagerModel.addListener(() -> {
+            String active = viewManagerModel.getActiveView();
+            if (CustomizeViewModel.VIEW_NAME.equals(active) || MainMenuViewModel.VIEW_NAME.equals(active)) {
+                customizeController.refreshUnlocks();
+            }
+        });
+        cardPanel.add(new CustomizeView(customizeController, customizeViewModel), CustomizeViewModel.VIEW_NAME);
         return this;
     }
 
