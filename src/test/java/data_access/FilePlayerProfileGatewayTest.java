@@ -209,6 +209,8 @@ class FilePlayerProfileGatewayTest {
         Files.write(csv, List.of("recordType,playerId,name,photo,gameId,finishedAtMillis,outcome,chipBalance",
                 "PROFILE,alice,Alice,,,,,900", "GAME,alice,,,h1,1,LOSS,900"));
 
+        assertEquals("green", gateway.loadProfile("alice").getAppearance().getTable());
+        assertEquals("red", gateway.loadProfile("alice").getAppearance().getCardBack());
         assertEquals(List.of(LOSS), gateway.findRecentOutcomes("alice", 10));
         gateway.saveResult("alice", "h2", 2L, new HandResult(WIN, 100, HandCategory.ONE_PAIR), 1000);
         FilePlayerProfileGateway reopened = new FilePlayerProfileGateway(directory);
@@ -216,8 +218,8 @@ class FilePlayerProfileGatewayTest {
         assertEquals(100, hands.get(0).getNetChipChange());
         assertEquals(HandCategory.ONE_PAIR, hands.get(0).getWinningCategory());
         assertNull(hands.get(1).getNetChipChange());
-        assertTrue(Files.readAllLines(csv).contains("GAME,alice,,,h1,1,LOSS,900,,,,,"));
-        assertTrue(Files.readAllLines(csv).contains("GAME,alice,,,h2,2,WIN,1000,100,ONE_PAIR,,,"));
+        assertTrue(Files.readAllLines(csv).contains("GAME,alice,,,h1,1,LOSS,900,,,,,,,"));
+        assertTrue(Files.readAllLines(csv).contains("GAME,alice,,,h2,2,WIN,1000,100,ONE_PAIR,,,,,"));
     }
 
     @Test
@@ -234,8 +236,8 @@ class FilePlayerProfileGatewayTest {
         new ViewStatsInteractor(gateway, new ViewStatsPresenter(messages::add)).execute("alice");
         String display = messages.get(0);
         assertTrue(display.contains("Last hand: -10 chips"));
-        assertTrue(display.contains("Biggest recorded gain (all time): +400 chips (flush)"));
-        assertTrue(display.contains("Biggest recorded gain (last 10): +60 chips (three of a kind)"));
+        assertTrue(display.contains("Best hand gain: +400 chips (flush)"));
+        assertTrue(display.contains("Best gain (last 10 hands): +60 chips (three of a kind)"));
     }
 
     @Test
