@@ -16,6 +16,16 @@ public class SettingsPresenter {
         this.mainMenuViewModel = mainMenuViewModel;
     }
 
+    public void switchToCustomizeView() {
+        viewManagerModel.setActiveView(SettingsViewModel.CUSTOMIZE_VIEW_NAME);
+        viewManagerModel.notifyViewChanged();
+    }
+
+    public void switchToSettingsView() {
+        viewManagerModel.setActiveView(SettingsViewModel.VIEW_NAME);
+        viewManagerModel.notifyViewChanged();
+    }
+
     public void switchToMainMenuView() {
         viewManagerModel.setActiveView(MainMenuViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();

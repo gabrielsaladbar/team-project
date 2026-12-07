@@ -9,6 +9,7 @@ import use_case.view_stats.HandResult;
 public class SettingsViewModel {
 
     public static final String VIEW_NAME = "settings";
+    public static final String CUSTOMIZE_VIEW_NAME = "customize";
     public static final String USER_PFP = "/Users/Player.png";
     public static final String USER_NAME = "New Profile";
     private final PropertyChangeSupport changes = new PropertyChangeSupport(this);

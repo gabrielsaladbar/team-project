@@ -95,6 +95,15 @@ public class SettingsView extends JPanel implements ActionListener {
         returnButton.addActionListener(this);
         returnButton.setBorder(BorderFactory.createLineBorder(Color.white, 2));
 
+        JButton customizeButton = new JButton("Customize");
+        ViewUtils.setFont(customizeButton, "Figtree Black", Font.BOLD, 28, 0.04);
+        ViewUtils.setRelativeBounds(customizeButton, 0.23, 0.88, 0.2, 0.1);
+        customizeButton.setFocusPainted(false);
+        customizeButton.setForeground(Color.WHITE);
+        customizeButton.setBackground(new Color(83, 79, 165));
+        customizeButton.setBorder(BorderFactory.createLineBorder(Color.WHITE, 2));
+        customizeButton.addActionListener(event -> settingsController.switchToCustomizeView());
+
         ViewUtils.setRelativeSquareBounds(profilePicture, 0.04, 0.17, 0.15);
         profilePicture.setHorizontalAlignment(SwingConstants.CENTER);
         profilePicture.setBorder(BorderFactory.createLineBorder(Color.white, 6));
@@ -124,6 +133,7 @@ public class SettingsView extends JPanel implements ActionListener {
         settingsViewModel.addProfileErrorListener(event -> profileError.setText((String) event.getNewValue()));
         this.add(profileDetails);
         this.add(returnButton);
+        this.add(customizeButton);
 
         this.add(statsSummary);
         this.add(recentHands);

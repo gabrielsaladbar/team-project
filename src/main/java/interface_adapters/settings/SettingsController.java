@@ -134,6 +134,10 @@ public class SettingsController {
         statsController.viewStats(profile.getId());
     }
 
+    public void switchToCustomizeView() {
+        settingsPresenter.switchToCustomizeView();
+    }
+
     public void switchToMainMenuView() {
         settingsPresenter.switchToMainMenuView();
     }

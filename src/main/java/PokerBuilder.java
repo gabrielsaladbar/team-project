@@ -169,6 +169,8 @@ public class PokerBuilder {
         settingsView.setController(settingsController);
 
         cardPanel.add(settingsView, SettingsViewModel.VIEW_NAME);
+        cardPanel.add(new CustomizeView(settingsPresenter::switchToSettingsView),
+                SettingsViewModel.CUSTOMIZE_VIEW_NAME);
         return this;
     }
 
