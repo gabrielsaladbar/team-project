@@ -9,13 +9,12 @@ import entity.Game;
 import entity.HandCategory;
 import entity.HandEvaluator;
 import entity.Player;
-import use_case.hand_odds.HandOddsGateway;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import use_case.hand_odds.HandOddsGateway;
 
 /**
  * A bot that decides using its chance of winning. The chance comes from the odds API

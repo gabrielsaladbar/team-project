@@ -5,7 +5,6 @@ import entity.HandEvaluator;
 import entity.HandValue;
 import entity.Rank;
 import entity.Suit;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;

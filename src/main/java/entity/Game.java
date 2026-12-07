@@ -102,10 +102,16 @@ public class Game {
         return new ArrayList<>(communityCards);
     }
 
+    /**
+     * Puts a card face up on the table.
+     *
+     * @param card the card to add
+     */
     public void addCommunityCard(Card card) {
         communityCards.add(card);
     }
 
+    /** Removes all cards from the table. */
     public void clearCommunityCards() {
         communityCards.clear();
     }
@@ -114,10 +120,16 @@ public class Game {
         return pot;
     }
 
+    /**
+     * Adds chips to the pot.
+     *
+     * @param amount the chips to add
+     */
     public void addToPot(int amount) {
         pot = pot + amount;
     }
 
+    /** Empties the pot. */
     public void clearPot() {
         pot = 0;
     }
@@ -216,6 +228,7 @@ public class Game {
         }
     }
 
+    /** Removes every entry from the action log. */
     public void clearLog() {
         actionLog.clear();
     }
@@ -234,6 +247,7 @@ public class Game {
         amountWon = amount;
     }
 
+    /** Forgets the winners of the last hand. */
     public void clearHandResult() {
         winners.clear();
         winningCategory = null;
@@ -253,19 +267,36 @@ public class Game {
         return handId;
     }
 
+    /** Resets the raise count at the start of a new betting round. */
     public void resetStreetAggression() {
         streetAggressions = 0;
         lastRaiseIncrement = 0;
     }
 
+    /**
+     * Counts a raise this betting round and remembers how much it raised by.
+     *
+     * @param amount the total bet the player raised to
+     */
     public void recordRaiseTo(int amount) {
         streetAggressions++;
         lastRaiseIncrement = amount - currentHighestBet;
     }
 
-    public int getStreetAggressions() { return streetAggressions; }
-    public int getLastRaiseIncrement() { return lastRaiseIncrement; }
+    public int getStreetAggressions() {
+        return streetAggressions;
+    }
 
+    public int getLastRaiseIncrement() {
+        return lastRaiseIncrement;
+    }
+
+    /**
+     * Saves the human's move so it can be added to their statistics.
+     *
+     * @param action the move the human made
+     * @param raiseTo the total bet for a raise, otherwise 0
+     */
     public void recordHumanDecision(ActionType action, int raiseTo) {
         decisions.add(PlayerDecision.capture(this, action, raiseTo));
     }

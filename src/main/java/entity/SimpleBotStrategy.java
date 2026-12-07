@@ -8,7 +8,7 @@ import java.util.Random;
  * A simple bot that scores its hand, then calls, raises or folds based on its
  * personality's thresholds, sometimes raising as a bluff.
  *
- * Hand strength: after the flop it is the HandCategory number (0 = high card,
+ * <p>Hand strength: after the flop it is the HandCategory number (0 = high card,
  * 1 = one pair, 2 = two pair, ...). Before the flop: 3 for a pair of tens or
  * better, 2 for any other pair or two cards ten or higher, 1 for a queen or
  * better, otherwise 0.

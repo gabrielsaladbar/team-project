@@ -2,21 +2,20 @@ package interface_adapters.game;
 
 import interface_adapters.ViewManagerModel;
 import interface_adapters.settings.SettingsViewModel;
-import use_case.GameStateOutputData;
-import use_case.GameStateOutputData.BotTurn;
-import use_case.player_action.PlayerActionOutputBoundary;
-import use_case.player_action.PlayerActionOutputData;
-import use_case.start_hand.StartHandOutputBoundary;
-import use_case.start_hand.StartHandOutputData;
-
-import javax.swing.SwingUtilities;
-import javax.swing.Timer;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+import use_case.GameStateOutputData;
+import use_case.GameStateOutputData.BotTurn;
+import use_case.player_action.PlayerActionOutputBoundary;
+import use_case.player_action.PlayerActionOutputData;
+import use_case.start_hand.StartHandOutputBoundary;
+import use_case.start_hand.StartHandOutputData;
 
 /**
  * Takes the game state from the start hand and player action use cases and puts it
@@ -43,11 +42,26 @@ public class GamePresenter implements StartHandOutputBoundary, PlayerActionOutpu
     // Seat on the screen for each player name: 0 is the human, 1 and up are the opponents.
     private final Map<String, Integer> seatByName = new HashMap<>();
 
+    /**
+     * Creates a presenter that waits the usual time between bot moves.
+     *
+     * @param gameViewModel the game screen's view model
+     * @param settingsViewModel the settings, used for the player's name
+     * @param viewManagerModel switches between screens
+     */
     public GamePresenter(GameViewModel gameViewModel, SettingsViewModel settingsViewModel,
                          ViewManagerModel viewManagerModel) {
         this(gameViewModel, settingsViewModel, viewManagerModel, BOT_TURN_DELAY_MS);
     }
 
+    /**
+     * Creates a presenter.
+     *
+     * @param gameViewModel the game screen's view model
+     * @param settingsViewModel the settings, used for the player's name
+     * @param viewManagerModel switches between screens
+     * @param botTurnDelayMs milliseconds to wait between bot moves on screen
+     */
     public GamePresenter(GameViewModel gameViewModel, SettingsViewModel settingsViewModel,
                          ViewManagerModel viewManagerModel, int botTurnDelayMs) {
         this.gameViewModel = gameViewModel;
