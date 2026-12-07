@@ -9,11 +9,9 @@ import entity.HandEvaluator;
 import entity.HandValue;
 import entity.Player;
 import entity.Stage;
-
-import use_case.GameStateOutputData.BotTurn;
-
 import java.util.ArrayList;
 import java.util.List;
+import use_case.GameStateOutputData.BotTurn;
 
 /**
  * Runs a hand once it has been dealt: applies moves, lets the bots take their turns,
@@ -45,6 +43,13 @@ public class HandManager {
         runBotTurns(game, null);
     }
 
+    /**
+     * Lets the bots play until it is the human's turn or the hand is over, and
+     * records the table before and after each bot move.
+     *
+     * @param game the game being played
+     * @return one entry for each bot move, in order
+     */
     public List<BotTurn> captureBotTurns(Game game) {
         List<BotTurn> botTurns = new ArrayList<>();
         runBotTurns(game, botTurns);

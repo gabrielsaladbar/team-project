@@ -56,6 +56,11 @@ public class Deck {
         return cards.remove(cards.size() - 1);
     }
 
+    /**
+     * Returns how many cards are left to deal.
+     *
+     * @return the number of cards left in the deck
+     */
     public int cardsRemaining() {
         return cards.size();
     }

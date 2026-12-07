@@ -1,17 +1,16 @@
 package interface_adapters.game;
 
 import entity.ActionType;
-import use_case.player_action.PlayerActionInputBoundary;
-import use_case.player_action.PlayerActionInputData;
-import use_case.start_hand.StartHandInputBoundary;
-import use_case.start_hand.StartHandInputData;
-
-import javax.swing.SwingWorker;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javax.swing.SwingWorker;
+import use_case.player_action.PlayerActionInputBoundary;
+import use_case.player_action.PlayerActionInputData;
+import use_case.start_hand.StartHandInputBoundary;
+import use_case.start_hand.StartHandInputData;
 
 /**
  * Turns button clicks on the game screen into calls to the start hand and
@@ -73,10 +72,12 @@ public class GameController {
         runStartHand(StartHandInputData.nextHand());
     }
 
+    /** Checks for the human player. */
     public void playerCheck() {
         runPlayerAction(new PlayerActionInputData(ActionType.CHECK, 0), false);
     }
 
+    /** Calls the current bet for the human player. */
     public void playerCall() {
         runPlayerAction(new PlayerActionInputData(ActionType.CALL, 0), false);
     }
@@ -92,15 +93,12 @@ public class GameController {
         runPlayerAction(new PlayerActionInputData(ActionType.RAISE, raiseTo), false);
     }
 
-    public void playerReraise(int amount) {
-        playerRaise(amount);
-    }
-
-    public void playerFold() {
-        runPlayerAction(new PlayerActionInputData(ActionType.FOLD, 0), false);
-    }
-
-    /** Raises using the chips selected by the player. */
+    /**
+     * Raises using the chips selected by the player.
+     *
+     * @param betChips how many of each chip value were selected
+     * @param totalAmount the chips being added to the bet
+     */
     public void playerRaise(Map<Integer, Integer> betChips, int totalAmount) {
         if (busy) {
             return;
@@ -111,8 +109,28 @@ public class GameController {
         runPlayerAction(new PlayerActionInputData(ActionType.RAISE, raiseTo), true);
     }
 
+    /**
+     * Re-raises after another player has raised. Works the same as a raise.
+     *
+     * @param amount the chips being added to the bet
+     */
+    public void playerReraise(int amount) {
+        playerRaise(amount);
+    }
+
+    /**
+     * Re-raises using the chips selected by the player. Works the same as a raise.
+     *
+     * @param betChips how many of each chip value were selected
+     * @param totalAmount the chips being added to the bet
+     */
     public void playerReraise(Map<Integer, Integer> betChips, int totalAmount) {
         playerRaise(betChips, totalAmount);
+    }
+
+    /** Folds for the human player. */
+    public void playerFold() {
+        runPlayerAction(new PlayerActionInputData(ActionType.FOLD, 0), false);
     }
 
     private void runStartHand(final StartHandInputData inputData) {

@@ -1,15 +1,13 @@
 package use_case;
 
-import use_case.view_stats.GameHistoryGateway.Outcome;
-
 import entity.ActionType;
 import entity.Card;
 import entity.Game;
 import entity.Player;
 import entity.Stage;
-
 import java.util.ArrayList;
 import java.util.List;
+import use_case.view_stats.GameHistoryGateway.Outcome;
 
 /**
  * Everything the game screen needs to draw the table, as plain Strings, ints and
@@ -23,6 +21,12 @@ public class GameStateOutputData {
         private final GameStateOutputData before;
         private final GameStateOutputData after;
 
+        /**
+         * Creates a record of one bot move.
+         *
+         * @param before the table just before the move
+         * @param after the table just after the move
+         */
         public BotTurn(GameStateOutputData before, GameStateOutputData after) {
             this.before = before;
             this.after = after;
@@ -72,6 +76,13 @@ public class GameStateOutputData {
         this(game, humanLegalActions, List.of());
     }
 
+    /**
+     * Copies what the screen needs from the game.
+     *
+     * @param game the game being played
+     * @param humanLegalActions the moves the human may make now
+     * @param botTurns the bot moves to replay on screen, in order
+     */
     public GameStateOutputData(Game game, List<ActionType> humanLegalActions,
                                List<BotTurn> botTurns) {
         this.botTurns = List.copyOf(botTurns);

@@ -4,17 +4,16 @@ import entity.BotStrategy;
 import entity.Game;
 import entity.Player;
 import entity.Stage;
+import java.util.List;
 import use_case.GameDataAccessInterface;
 import use_case.GameStateOutputData.BotTurn;
-
-import java.util.List;
 import use_case.HandManager;
 
 /**
  * Applies the human's move, then lets the bots play until it is the human's turn
  * again or the hand is over.
  *
- * Simplifications to keep the game small: there are no side pots, so an all-in
+ * <p>Simplifications to keep the game small: there are no side pots, so an all-in
  * player can win the whole pot; and an all-in player stays in the hand but is
  * skipped for any further betting.
  */

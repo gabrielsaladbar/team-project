@@ -6,13 +6,12 @@ import entity.Deck;
 import entity.Game;
 import entity.Player;
 import entity.Stage;
-import use_case.GameDataAccessInterface;
-import use_case.GameStateOutputData.BotTurn;
-import use_case.HandManager;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import use_case.GameDataAccessInterface;
+import use_case.GameStateOutputData.BotTurn;
+import use_case.HandManager;
 
 /**
  * Starts a new game or the next hand: resets the players, shuffles a new deck,
