@@ -1,104 +1,121 @@
-# Team Project
+# Texas Hold'em vs Bots
 
-Please keep this up-to-date with information about your project throughout the term.
+## Project domain
 
-The readme should include information such as:
-- a summary of what your application is all about
-- a list of the user stories, along with who is responsible for each one
-- information about the API(s) that your project uses 
-- screenshots or animations demonstrating current functionality
+Desktop games. This Java Swing application lets one player practise Texas Hold'em against one to five bots. The player chooses the number of opponents and the minimum bet in the lobby, then plays through betting rounds until the pot is awarded. Local profiles retain chip balances, hand history, and appearance choices across sessions.
 
-By keeping this README up-to-date,
-your team will find it easier to prepare for the final presentation
-at the end of the term.
- 
-**A game platform that allows players to match robots/players to play against in a Texas Hold'em poker game**
+## User stories and MVP use cases
 
-Basic Components:
-_Log in/Signup/Log out_
+| Lead | User story | MVP use cases |
+| --- | --- | --- |
+| Simon Mathias | As a player, I want to play Texas Hold'em against bots so I can practise poker on my own. | Start Hand, Player Action |
+| Jackie | As a returning player, I want my profile to retain my balance and hand history so I can resume playing and track my progress. | View Stats, supported by local profile persistence |
+| Gabriel Salazar | As a player, I want to unlock and choose table colours and card backs so my profile remembers how I like the game to look. | Customize Appearance |
 
-_Matching:_
-Join a User-Player with 1-5 entity(Robots) into a (6 member max) poker game with classical setting for Texas Hold'em 
-poker game.
-Set x amount of robot for the game depending on the Player's request each with randomized personalities
-
-_Turn:_
-
-    -Initiation
-    Once the game is formed, card shall be "shuffled"
-    Public cards(5) will be placed and covered in the middle of the poker table 
-    Private cards will be distributed to the Player and each Robot
-
-    -in the Course 
-        Player: Able to take (Check/Fold/Raise) action when Player hasn't been raised by any other robots yet
-        to take (Call/Fold/Reraise) action when Player has already been raised
-    
-        Robot: Each robot has characteristic. Robot make decision depends on the context of probability combine with their 
-        assigned characteristic
-
-    -End Game
-    Player always have the option to start a new game with original initiation or new setup or quit the game once a game 
-    ends.
-        -Quit
-        Each completed hand is saved locally after the pot is paid, before the player deals again or leaves the table.
-
-_Robot:_
-    -Characteristic
-    **to fill**
-    
-    -AI support
-    **to fill**
-
-_Database:_
-    -User Profile
-        -Name + id
-        -Photo
-        -Summarisation
-        User asset
-        User All time/past 10 games win rate
-        User All time/past 10 games biggest win and hand form
-    -Strategical
-        -User Preference
-        fold/check/raise rate with 20%/40%/60%/80%/90% of probability to win with current hand
-        fold/check/raise rate facing rerise
-        Chance of doing three bet
-        Amount of raise tend to bluff Player off (>50%) *May depend on Player's remaining asset*
-
-    -Robot/AI
-    **To Fill**
-
-_API:_
-    -Texas Probability Calculater
-    -Robot characteristic (AI) - robot chat on different circumstance
+The MVP covers playable hands against bots, saved progress and statistics, and profile-specific appearance choices. Odds-based analysis of historical decisions extends the core experience.
 
 ## Game Logic (Lead: Simon)
 
 **User story:** As a player, I want to play a hand of Texas Hold'em against bots so that I can practise poker without needing other people.
 
 **Use case: Start Hand** (`use_case.start_hand`)
+
+The player initiates this use case with an active profile eligible to play. A successful start displays the dealt hand and current turn. If the player cannot afford the required blind, the app blocks the start.
 1. The player starts a game from the lobby (or clicks Next Hand after a hand ends).
 2. The interactor creates the game with the player and 1 to 5 bots, or moves the dealer on and removes anyone with no chips.
 3. A new deck is shuffled, the blinds are posted and everyone gets two cards.
 4. The bots act until it is the player's turn, and the presenter shows the table.
 
 **Use case: Player Action** (`use_case.player_action`)
+
+The player initiates this use case during their turn in an active hand. An accepted action advances the hand or settles it. An invalid action leaves the player able to try another move.
 1. The player clicks Check, Call, Raise or Fold.
 2. The interactor checks the move is allowed; if not, the player sees why and can try again.
 3. The move is applied and the bots take their turns.
 4. When a betting round ends, the flop, turn or river is dealt.
 5. When only one player is left, or after the river, the pot is paid to the winner(s) and the result is shown.
 
-**Entities:** Card, Suit, Rank, Deck, Player, Game, Stage, HandEvaluator, HandValue, HandCategory, ActionType, BotStrategy, SimpleBotStrategy, BotPersonality, BotDecision.
-
 **Bots:** each bot gets its chance of winning from the Oanor poker odds API, then folds, calls or raises by comparing that chance with the pot odds, raising more with stronger hands (`use_case.bot.OddsBotStrategy`).
 If the API cannot be reached, the bots use a local simulation of 400 random deals instead (`WinChanceEstimator`).
 To use the API, set `OANOR_API_KEY` as an environment variable (in IntelliJ: Run > Edit Configurations > Environment variables).
 
-## Local player profiles
+## Domain entities
 
-Open **Settings**, enter a profile ID, and choose **Open or create profile**. For a new ID you can also enter a display name and choose a photo. Reopening the same ID restores its saved details. Starting a game without selecting a profile uses `player-1`.
+| Entity | Instance variables | Relevant methods |
+| --- | --- | --- |
+| `Game` | Players, community cards, deck, pot, blinds, dealer and current player indices, highest bet, players left to act, stage, action log, winners, winning category, amount won, hand ID, chip balance before blinds, street aggression count, last raise increment, and decision history | `beginHand()`, `getAmountToCall()`, `getMinimumRaiseTo()`, `addToPot()`, `setHandResult()` |
+| `Player` | Name, bot flag, bot personality, hole cards, chips, current bet, and folded flag | `receiveCards()`, `bet()`, `fold()`, `winChips()`, `resetForNewHand()` |
+| `Card` | Rank and suit | `getRank()`, `getSuit()`, `equals()` |
 
-Each new profile starts with 5,600 chips and no completed hands. Its UTF-8 CSV lives in `poker-stats/profiles` under the user's home directory. The `PROFILE` row holds the ID, display name, local photo path or bundled avatar reference, and current chip balance. Each `GAME` row records one settled hand, its finish time, win/loss/tie outcome, and balance after payout. Settings shows the updated balance and win rates. Existing results in the old shared `game-history.csv` still count toward win rates.
+## Local player profiles and statistics (Lead: Jackie)
+
+**Use case: View Stats** (`use_case.view_stats`)
+
+- **Primary actor and trigger.** The player opens Settings or switches profiles to see their results.
+- **Precondition.** An active local profile is available.
+- **Main flow.** The app reads the active profile's saved hand history, calculates all-time and recent statistics, and displays the summary and recent hand results.
+- **Alternate flow.** Settings prompts the player to create a profile when none exist. A new profile can be displayed with no completed hands.
+- **Postcondition.** The displayed statistics correspond to the active profile.
+
+Open **Settings** and use **Create Profile** to set a profile ID, display name, and optional photo. Use **View Profiles** to browse saved profiles and select one. Settings automatically selects the profile when exactly one exists and none is active. The app requires an active profile to start a game and prompts the player to create one when no profiles exist.
+
+Each new profile starts with 5,600 chips and no completed hands. Its UTF-8 CSV lives in `poker-stats/profiles` under the user's home directory. The `PROFILE` row holds the ID, display name, photo reference, current chip balance, and selected appearance IDs. Each `GAME` row records one settled hand, its finish time, win/loss/tie outcome, and balance after payout. Settings shows the updated balance and win rates. Existing results in the old shared `game-history.csv` still count toward win rates.
+
+## Swing UI and Customization (Lead: Gabriel Salazar)
+
+- Built the main menu and lobby, including the animated background, menu controls, and lobby options for choosing how many opponents to play against and setting the minimum bet.
+- Connected the main menu, lobby, game, Settings, and Customize screens through Swing's `CardLayout` and the view manager.
+- Built the game interface for pot and chip displays, betting controls, and bot action playback. The game computes the bots' turns first, then a Swing timer displays the recorded actions in order. The playback delay shortens after the human player folds.
+- Built the Settings profile picker and stats displays. Players can browse saved profiles, switch between them, edit their name and photo, and review their last ten hands, including outcomes and net chip changes.
+
+**User story:** As a player, I want to unlock and choose table colours and card backs so my profile remembers how I like the game to look.
+
+**Use case: Customize Appearance** (`use_case.customize`)
+
+The player initiates this use case from Settings with an active profile. A successful selection updates the saved appearance. If the selected option fails the unlock check, the existing preference is retained.
+
+1. The player opens **Settings → Customize** to preview the available tables and card backs. Locked options show their requirements.
+2. When the player selects an option, the controller calls the interactor through the input boundary. The interactor checks the active profile's saved balance or qualifying wins before saving.
+3. The chosen option is stored as an appearance ID on that profile. After a successful save, the presenter updates the view model, which notifies the Customize screen and game view.
+
+| Appearance | Requirement |
+| --- | --- |
+| Green table and red card back | Available by default |
+| Red table | At least 7,500 chips |
+| Blue table | At least 12,000 chips |
+| Blue card back | Recorded win with two pair |
+| Yellow card back | Recorded win with three of a kind |
+| Pink card back | Recorded win with a straight |
+| Green card back | Recorded win with a full house |
+
+Older profiles load with the green table and red card back. If a profile's balance drops below its saved table's threshold, the game shows green until the player qualifies again. The profile retains the saved choice.
+
+## API usage
+
+- [Oanor Poker API documentation](https://www.oanor.com/api/poker-api). The app uses the odds endpoint to estimate win probabilities from the player's hole cards, visible board, and live opponent count. These estimates label saved decisions for historical analysis when the API key is configured.
+- The gateway is covered by tests against a local test server. Live success is unverified in the available test results. The opt-in live test below can verify the integration with a configured key.
+
+## Screenshots
+
+### Main menu
+
+![Main menu with Play, Settings, and Exit](docs/screenshots/main-menu.png)
+
+### Lobby
+
+![Lobby with opponent count and minimum bet controls](docs/screenshots/lobby.png)
+
+### Game table
+
+![Poker table with a custom red table, blue card backs, and bot action indicators](docs/screenshots/game-table.png)
+
+### Profiles and stats
+
+![Settings with the active profile and recent hand results](docs/screenshots/profiles-and-stats.png)
+
+### Customize
+
+![Table and card-back previews with unlock requirements](docs/screenshots/customize.png)
 
 ## Running the tests
 

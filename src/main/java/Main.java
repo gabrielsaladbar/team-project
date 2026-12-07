@@ -20,6 +20,6 @@ public class Main {
 
         SoundManager soundManager = new SoundManager();
         soundManager.installButtonSounds(application.getRootPane());
-        soundManager.playLoop("/sounds/Balatro_Main_Theme.wav");
+        soundManager.playBackgroundMusic();
     }
 }

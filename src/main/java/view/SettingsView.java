@@ -25,6 +25,7 @@ public class SettingsView extends JPanel implements ActionListener {
 
     private final JButton returnButton;
     private final JLabel username = new JLabel();
+    private final JLabel bricked = new JLabel("BRICKED");
     private final JLabel playerId = new JLabel();
     private final JLabel chips = new JLabel();
     private final JLabel profilePicture = new JLabel();
@@ -115,7 +116,15 @@ public class SettingsView extends JPanel implements ActionListener {
                 (int) (ViewUtils.getScreenWidth() * 0.59) - detailsX, profilePicture.getHeight());
         ViewUtils.setFont(username, "Figtree SemiBold", Font.PLAIN, 20, 0.037);
         username.setForeground(new Color(171, 221, 255));
-        profileDetails.add(username);
+        JPanel nameRow = new JPanel();
+        nameRow.setLayout(new BoxLayout(nameRow, BoxLayout.X_AXIS));
+        nameRow.setOpaque(false);
+        ViewUtils.setFont(bricked, "Figtree Black", Font.BOLD, 14, 0.025);
+        bricked.setForeground(new Color(255, 72, 86));
+        bricked.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 0));
+        nameRow.add(username);
+        nameRow.add(bricked);
+        profileDetails.add(nameRow);
         for (JLabel label : new JLabel[] {playerId, chips}) {
             ViewUtils.setFont(label, "Figtree SemiBold", Font.PLAIN, 14, 0.023);
             label.setForeground(Color.WHITE);
@@ -409,6 +418,7 @@ public class SettingsView extends JPanel implements ActionListener {
 
     private void showProfile(PlayerProfile profile) {
         username.setVisible(profile != null);
+        bricked.setVisible(profile != null && profile.getChips() < 10);
         playerId.setVisible(profile != null);
         chips.setVisible(profile != null);
         profilePicture.setVisible(profile != null);
