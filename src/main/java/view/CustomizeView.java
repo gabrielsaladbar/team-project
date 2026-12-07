@@ -1,5 +1,7 @@
 package view;
 
+import interface_adapters.customized.CustomizeController;
+
 import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.BorderFactory;
@@ -7,7 +9,7 @@ import java.awt.Color;
 import java.awt.Font;
 
 public final class CustomizeView extends JPanel {
-    public CustomizeView(Runnable returnToSettings) {
+    public CustomizeView(CustomizeController controller) {
         super(null);
         setBackground(new Color(5, 5, 5));
 
@@ -18,7 +20,7 @@ public final class CustomizeView extends JPanel {
         returnButton.setForeground(Color.WHITE);
         returnButton.setBackground(new Color(196, 43, 64));
         returnButton.setBorder(BorderFactory.createLineBorder(Color.WHITE, 2));
-        returnButton.addActionListener(event -> returnToSettings.run());
+        returnButton.addActionListener(event -> controller.returnToSettings());
         add(returnButton);
     }
 }

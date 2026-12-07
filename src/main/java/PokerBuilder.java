@@ -16,6 +16,9 @@ import data_access.InMemoryGameDataAccessObject;
 import entity.SimpleBotStrategy;
 
 import interface_adapters.game.GameController;
+import interface_adapters.customized.CustomizeController;
+import interface_adapters.customized.CustomizePresenter;
+import interface_adapters.customized.CustomizeViewModel;
 import interface_adapters.game.GamePresenter;
 import interface_adapters.game.GameViewModel;
 import interface_adapters.ViewManagerModel;
@@ -40,6 +43,7 @@ import use_case.view_stats.ViewStatsInteractor;
 
 public class PokerBuilder {
     private final JPanel cardPanel = new JPanel();
+    private final CustomizeViewModel customizeViewModel = new CustomizeViewModel();
     private final CardLayout cardLayout = new CardLayout();
 
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
@@ -116,7 +120,7 @@ public class PokerBuilder {
 
     public PokerBuilder addGameView() {
         this.gameViewModel = new GameViewModel();
-        this.gameView = new GameView(gameViewModel);
+        this.gameView = new GameView(gameViewModel, customizeViewModel);
 
         GamePresenter gamePresenter = new GamePresenter(gameViewModel, settingsViewModel, viewManagerModel);
         InMemoryGameDataAccessObject gameDataAccess = new InMemoryGameDataAccessObject();
@@ -169,8 +173,9 @@ public class PokerBuilder {
         settingsView.setController(settingsController);
 
         cardPanel.add(settingsView, SettingsViewModel.VIEW_NAME);
-        cardPanel.add(new CustomizeView(settingsPresenter::switchToSettingsView),
-                SettingsViewModel.CUSTOMIZE_VIEW_NAME);
+        CustomizeController customizeController = new CustomizeController(
+                new CustomizePresenter(customizeViewModel, viewManagerModel));
+        cardPanel.add(new CustomizeView(customizeController), CustomizeViewModel.VIEW_NAME);
         return this;
     }
 

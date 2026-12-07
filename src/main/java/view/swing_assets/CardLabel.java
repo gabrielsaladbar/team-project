@@ -8,12 +8,15 @@ public class CardLabel extends JLabel {
     private String status;
     private String fillerFilePath;
     private String realFilePath;
+    private String cardBackPath;
     public double x;
     public double y;
     public double width;
 
-    public CardLabel(String realFilePath, String status, double xPct, double yPct, double widthPct) {
+    public CardLabel(String realFilePath, String status, double xPct, double yPct, double widthPct,
+                     String cardBackPath) {
         this.realFilePath = realFilePath;
+        this.cardBackPath = cardBackPath;
         this.status = status;
         this.x = xPct;
         this.y = yPct;
@@ -26,7 +29,7 @@ public class CardLabel extends JLabel {
         this.status = newStatus;
         switch (status) {
             case "hidden":
-                fillerFilePath = "/cards/card_back.png";
+                fillerFilePath = cardBackPath;
                 break;
             case "folded":
                 fillerFilePath = "/cards/folded_card.png";
@@ -47,5 +50,12 @@ public class CardLabel extends JLabel {
 
     public void setRealFilePath(String realFilePath) {
         this.realFilePath = realFilePath;
+    }
+
+    public void setCardBackPath(String cardBackPath) {
+        this.cardBackPath = cardBackPath;
+        if ("hidden".equals(status)) {
+            updateStatus(status);
+        }
     }
 }
