@@ -92,20 +92,24 @@ public final class ViewUtils {
     }
 
     public static JLabel createImage(String filePath, double xPct, double yPct, double widthPct) {
+        int width = (int) Math.round(widthPct * getScreenWidth());
+        ImageIcon image = loadScaledImage(filePath, width);
+        JLabel label = new JLabel(image);
+        if (image != null) {
+            setRelativeLocation(label, xPct, yPct);
+            label.setSize(image.getIconWidth(), image.getIconHeight());
+        }
+        return label;
+    }
+
+    public static ImageIcon loadScaledImage(String filePath, int width) {
         ImageIcon image = loadImage(filePath);
         if (image == null || image.getIconWidth() <= 0) {
-            return new JLabel();
+            return null;
         }
 
-        int x = (int) (xPct * getScreenWidth());
-        int y = (int) (yPct * getScreenHeight());
-        int width = (int) Math.round(widthPct * getScreenWidth());
         int height = (int) Math.round(width * ((double) image.getIconHeight() / image.getIconWidth()));
-
-        Image scaledImage = image.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH);
-        JLabel label = new JLabel(new ImageIcon(scaledImage));
-        label.setBounds(x, y, width, height);
-        return label;
+        return new ImageIcon(image.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH));
     }
 
     public static void setRelativeSquareBounds(Component comp, double xPct, double yPct, double sizePct) {
