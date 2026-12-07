@@ -9,7 +9,7 @@ Desktop games. This Java Swing application lets one player practise Texas Hold'e
 | Lead | User story | MVP use cases |
 | --- | --- | --- |
 | Simon Mathias | As a player, I want to play Texas Hold'em against bots so I can practise poker on my own. | Start Hand, Player Action |
-| Jackie | As a returning player, I want my profile to retain my balance and hand history so I can resume playing and track my progress. | View Stats, supported by local profile persistence |
+| Jiaqi | As a returning player, I want my profile to retain my balance and hand history so I can resume playing and track my progress. | View Stats, supported by local profile persistence |
 | Gabriel Salazar | As a player, I want to unlock and choose table colours and card backs so my profile remembers how I like the game to look. | Customize Appearance |
 
 The MVP covers playable hands against bots, saved progress and statistics, and profile-specific appearance choices. Odds-based analysis of historical decisions extends the core experience.
@@ -47,19 +47,29 @@ To use the API, set `OANOR_API_KEY` as an environment variable (in IntelliJ: Run
 | `Player` | Name, bot flag, bot personality, hole cards, chips, current bet, and folded flag | `receiveCards()`, `bet()`, `fold()`, `winChips()`, `resetForNewHand()` |
 | `Card` | Rank and suit | `getRank()`, `getSuit()`, `equals()` |
 
-## Local player profiles and statistics (Lead: Jackie)
+## Local player profiles and statistics (Lead: Jiaqi)
 
-**Use case: View Stats** (`use_case.view_stats`)
+**User story:** As a returning player, I want the game to remember my chip balance and show how I have performed, so I can continue with the same profile and see how my play changes over time.
 
-- **Primary actor and trigger.** The player opens Settings or switches profiles to see their results.
-- **Precondition.** An active local profile is available.
-- **Main flow.** The app reads the active profile's saved hand history, calculates all-time and recent statistics, and displays the summary and recent hand results.
-- **Alternate flow.** Settings prompts the player to create a profile when none exist. A new profile can be displayed with no completed hands.
-- **Postcondition.** The displayed statistics correspond to the active profile.
+**Use case: Track Player Progress and View Stats** (`use_case.profile`, `use_case.view_stats`)
 
-Open **Settings** and use **Create Profile** to set a profile ID, display name, and optional photo. Use **View Profiles** to browse saved profiles and select one. Settings automatically selects the profile when exactly one exists and none is active. The app requires an active profile to start a game and prompts the player to create one when no profiles exist.
+1. The player opens Settings and creates a profile with an ID, display name, and optional photo, or selects an existing profile to resume playing.
+2. A new profile starts with 5,600 chips and no completed hands. A returning player sees the chip balance and hand history saved in their local CSV.
+3. After each hand, the game saves the outcome, ending balance, net chip change, and winning hand category. For example, a player who starts with 5,600 chips and finishes with 5,850 records a gain of 250 chips. If everyone else folds, the winning category is left blank.
+4. The player opens Settings to review their last ten hands, all-time and last-five win rates, and biggest chip gain across all hands or the last ten. When the biggest gain came from a showdown, its hand category is shown alongside it, such as a flush or three of a kind.
+5. Other parts of the app can call `profileSelection.current()` to get the active player's ID, name, photo, and saved chip balance, or `history.findRecentHands(playerId, 10)` to retrieve their latest ten results, newest first.
 
-Each new profile starts with 5,600 chips and no completed hands. Its UTF-8 CSV lives in `poker-stats/profiles` under the user's home directory. The `PROFILE` row holds the ID, display name, photo reference, current chip balance, and selected appearance IDs. Each `GAME` row records one settled hand, its finish time, win/loss/tie outcome, and balance after payout. Settings shows the updated balance and win rates. Existing results in the old shared `game-history.csv` still count toward win rates.
+**Use case: Calculate Win Probability and Record Player Preferences** (`use_case.hand_odds`, `use_case.profile`)
+
+1. During play, a bot can call `oddsGateway.getWinProbability(holeCards, board, opponents)` with its own two cards, the visible community cards, and the number of opponents still in the hand. The gateway returns the chance of winning outright as a number from 0 to 1.
+2. After a hand ends, the app uses the same gateway to estimate the human player's win probability at each recorded decision, using only the cards visible at that point.
+3. The app groups folds, checks, calls, and raises into probability bands ending at 20%, 40%, 60%, 80%, 90%, and 100%. It also tracks responses to re-raises and how often the player three-bets when legally able to do so.
+4. The app tracks two kinds of raise pressure: which raise sizes made the player fold more than half the time, and how often the player folded when calling would cost more than half their remaining chips.
+5. Bot code can call `profileSelection.currentPreferences()` for the active player or `source.getPlayerPreferences(playerId)` for a specific player. Each rate includes its count and number of opportunities, so the bot can distinguish zero folds from zero observations.
+
+**External API:** The team successfully called the [Oanor Poker API](https://www.oanor.com/api/poker-api) during development. Set `OANOR_API_KEY` in the local run environment to enable live requests. If historical odds are unavailable, the app still saves the player's actions and hand result.
+
+**Entities:** `PlayerProfile` stores the player's identity, photo reference, and saved chip balance. `PlayerDecision` records an action together with the cards, bets, and remaining stack at the time of the decision.
 
 ## Swing UI and Customization (Lead: Gabriel Salazar)
 
