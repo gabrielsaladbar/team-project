@@ -13,6 +13,7 @@ import java.net.URL;
 
 
 public class SoundManager {
+    private static final String BACKGROUND_MUSIC = "/sounds/royalty_free_chill_shop_music.wav";
     private static final String CLICK_SOUND_INSTALLED = "poker.clickSoundInstalled";
     private Clip clip;
     private Clip clickClip;
@@ -72,6 +73,10 @@ public class SoundManager {
         for (Component child : swingComponent.getComponents()) {
             watchButtons(child);
         }
+    }
+
+    public void playBackgroundMusic() {
+        playLoop(BACKGROUND_MUSIC);
     }
 
     public void playLoop(String filePath) {
